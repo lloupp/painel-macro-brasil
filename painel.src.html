@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Painel Macro Brasil</title>
+<!-- FONTS:EMBED -->
+<style>
+  :root {
+    --bg: #F4F5F7;
+    --card: #FFFFFF;
+    --border: #E6E8EC;
+    --text: #1A1D24;
+    --muted: #6B7280;
+    --blue: #2F5FD0;
+    --blue-soft: #EEF2FB;
+    --orange: #E0782F;
+    --orange-soft: #FDF1E7;
+    --selected: #F08A3C;
+    --good: #2F8F5B;
+    --bad: #C43D3D;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4, .sg { font-family: 'Space Grotesk', 'Inter', sans-serif; }
+
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+  /* header */
+  header.top { background: #fff; border-bottom: 1px solid var(--border); padding: 22px 0 18px; }
+  header.top .toprow { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+  header.top h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+  header.top .sub { color: var(--muted); margin-top: 4px; font-size: 14px; max-width: 640px; }
+  .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--blue); margin-bottom: 6px; }
+  .topmeta { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; text-align: right; margin-left: auto; }
+  .topmeta .meta-line { margin-top: 0; justify-content: flex-end; }
+  @media (max-width: 720px) {
+    .topmeta { align-items: flex-start; text-align: left; margin-left: 0; }
+    .topmeta .meta-line { justify-content: flex-start; }
+  }
+  .meta-line { margin-top: 10px; font-size: 13px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+  .meta-line .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; margin-right: 6px; }
+  .meta-line .dot.err { background: var(--bad); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; background: var(--blue-soft); color: var(--blue); border-radius: 999px; padding: 3px 11px; font-weight: 600; font-size: 12px; }
+
+  .btn {
+    font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    border-radius: 8px; padding: 8px 14px; transition: all .15s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:hover { border-color: #cfd4dc; background: #fafbfc; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover { background: #254fb4; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .spinner { width: 13px; height: 13px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* próximas divulgações */
+  .strip { background: #fff; border-bottom: 1px solid var(--border); padding: 14px 0; }
+  .strip .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 10px; }
+  .strip .row { display: flex; gap: 10px; overflow-x: auto; padding: 12px 2px 6px; scrollbar-width: thin; }
+  .release {
+    flex: 0 0 auto; min-width: 150px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px; position: relative;
+  }
+  .release.today { background: var(--blue-soft); border-color: var(--blue); }
+  .release.today .tag { background: var(--blue); color: #fff; }
+  .release .tag {
+    position: absolute; top: -8px; left: 10px; font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px; background: var(--orange-soft); color: var(--orange);
+  }
+  .release .r-date { font-family: 'Space Grotesk'; font-weight: 700; font-size: 14px; }
+  .release .r-time { color: var(--muted); font-size: 12px; margin-left: 5px; }
+  .release .r-ind { font-size: 13px; font-weight: 600; margin-top: 3px; }
+  .release .r-ref { font-size: 12px; color: var(--muted); }
+  .release .r-src { font-size: 11px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: .03em; }
+
+  /* nav temas */
+  nav.themes { position: sticky; top: 0; z-index: 50; background: rgba(244,245,247,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+  nav.themes .inner { display: flex; gap: 4px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; }
+  nav.themes a {
+    flex: 0 0 auto; color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 600;
+    padding: 7px 13px; border-radius: 8px; white-space: nowrap;
+  }
+  nav.themes a:hover { color: var(--text); background: #eceef2; }
+  nav.themes a.active, nav.themes a.active:hover { color: #fff; background: #1A1D24; }
+
+  /* sections */
+  section { padding: 30px 0 8px; }
+  section h2 { font-size: 20px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.01em; }
+  section .sec-sub { color: var(--muted); font-size: 13.5px; margin-bottom: 18px; }
+  .grid { display: grid; gap: 14px; }
+  .grid.cards { grid-template-columns: repeat(3, 1fr); }
+  .grid.two { grid-template-columns: 1.6fr 1fr; }
+  .grid.cols2 { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 1000px) {
+    .grid.cards { grid-template-columns: repeat(3, 1fr); }
+    .grid.two, .grid.cols2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .grid.cards { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+  .card .c-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+  .card .c-value { font-family: 'Space Grotesk'; font-size: 27px; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; }
+  .card .c-value small { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .card .c-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .card .c-period { font-size: 12px; color: var(--muted); margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .card .c-src { font-size: 11px; color: #9aa1ac; }
+  .up { color: var(--good); } .down { color: var(--bad); } .neg { color: var(--orange); }
+  .tag-nacional, .tag-last {
+    display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 6px; padding: 1px 7px;
+    background: #FDEBDD; color: #8A3B0B; letter-spacing: .02em;
+  }
+  .tag-nacional { margin-left: 7px; vertical-align: 2px; }
+  .tag-meta {
+    display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 6px; padding: 1px 7px;
+    background: #ECEFF5; color: #5a6372; margin-left: 7px; vertical-align: 2px; letter-spacing: .02em;
+  }
+  .tag-meta.hot { background: var(--orange-soft); color: var(--orange); }
+
+  /* mapa */
+  .map-wrap .card-body { position: relative; }
+  svg.map { width: 100%; height: auto; display: block; }
+  svg.map path.state { stroke: #fff; stroke-width: .7; cursor: pointer; transition: fill .12s; }
+  svg.map path.state:hover { stroke: #334155; stroke-width: 1.1; }
+  svg.map path.state.sel { fill: var(--selected) !important; stroke: #fff; stroke-width: 1.4; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .legend .lg { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+  .legend .sw { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.08); }
+  .select-state { width: 100%; margin-top: 12px; font-family: inherit; font-size: 13.5px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
+  .back-btn { margin-top: 12px; }
+
+  /* tabelas */
+  table.rank { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.rank th, table.rank td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  table.rank th { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
+  table.rank tr:last-child td { border-bottom: 0; }
+  table.rank td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .diff-pos { color: var(--bad); font-weight: 600; }
+  .diff-neg { color: var(--good); font-weight: 600; }
+
+  /* gráficos */
+  .chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .chart-head .c-label { margin: 0; }
+  .chart-last { flex: 0 0 auto; text-align: right; line-height: 1.15; }
+  .chart-last .lv { font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
+  .chart-last .ld { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .chart-box { position: relative; width: 100%; }
+  .chart-box svg { width: 100%; height: auto; display: block; }
+  .chart-tip {
+    position: absolute; pointer-events: none; background: #1A1D24; color: #fff;
+    font-size: 12px; padding: 7px 10px; border-radius: 8px; white-space: nowrap;
+    transform: translate(-50%, -115%); box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 5; opacity: 0; transition: opacity .08s;
+  }
+  .chart-tip .t-v { font-weight: 700; font-family: 'Space Grotesk'; }
+  .chart-tip .t-l { color: #b8bec8; font-size: 11px; }
+  .chart-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+  .chart-legend .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 5px; vertical-align: -1px; }
+  .note { font-size: 12px; color: var(--muted); background: #f7f8fa; border: 1px dashed var(--border); border-radius: 8px; padding: 8px 11px; margin-top: 10px; }
+
+  /* footer */
+  footer { background: #fff; border-top: 1px solid var(--border); margin-top: 40px; padding: 26px 0 40px; }
+  footer h3 { font-size: 14px; margin: 0 0 10px; }
+  footer ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; font-size: 12.5px; color: var(--muted); }
+  footer ul b { color: var(--text); }
+
+  .error-banner {
+    background: #FDECEC; border: 1px solid #F0B9B9; color: #B42318;
+    border-radius: 10px; padding: 12px 16px; margin: 16px 0 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px;
+  }
+  .error-banner .btn { border-color: #E3A8A8; color: #B42318; background: #fff; }
+  .error-banner .btn:hover { background: #fbe9e9; }
+
+  .state-banner { background: var(--orange-soft); border: 1px solid var(--selected); color: #8a4a15; border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .state-banner b { font-family: 'Space Grotesk'; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="toprow">
+      <div>
+        <div class="eyebrow">Conjuntura</div>
+        <h1>Painel Macro Brasil</h1>
+        <div class="sub">Atividade, mercado de trabalho, inflação, juros, câmbio, fiscal e setor externo — dados oficiais com fonte e data de referência.</div>
+      </div>
+      <div class="topmeta">
+        <div class="meta-line">
+          <span><span class="dot" id="status-dot"></span>Atualizado em <strong id="atualizado-em">—</strong></span>
+          <span class="pill" id="erros-pill" style="display:none"></span>
+          <span>Fontes: IBGE · Banco Central</span>
+        </div>
+        <button class="btn" id="btn-atualizar" title="Buscar os dados mais recentes nas APIs (não altera o link publicado)">
+          <span class="spinner hidden" id="spin"></span><span id="btn-label">Atualizar agora</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="error-banner hidden" id="error-banner" role="alert">
+    <span id="error-msg">⚠️ Não foi possível atualizar os dados agora. Exibindo os dados da última atualização.</span>
+    <button class="btn" id="btn-retry">Tentar novamente</button>
+  </div>
+</div>
+
+<div class="strip">
+  <div class="wrap">
+    <div class="label">Próximas divulgações</div>
+    <div class="row" id="strip-releases"></div>
+  </div>
+</div>
+
+<nav class="themes">
+  <div class="wrap inner" id="nav-themes">
+    <a href="#visao-geral" data-sec="visao-geral">Visão geral</a>
+    <a href="#atividade" data-sec="atividade">Atividade</a>
+    <a href="#mercado-de-trabalho" data-sec="mercado-de-trabalho">Mercado de trabalho</a>
+    <a href="#inflacao" data-sec="inflacao">Inflação</a>
+    <a href="#juros-e-cambio" data-sec="juros-e-cambio">Juros e câmbio</a>
+    <a href="#fiscal" data-sec="fiscal">Fiscal</a>
+    <a href="#setor-externo" data-sec="setor-externo">Setor externo</a>
+    <a href="#calendario" data-sec="calendario">Calendário</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section id="visao-geral">
+    <div class="state-banner hidden" id="state-banner">
+      <span>Mostrando dados de <b id="state-name">—</b></span>
+      <button class="btn" id="btn-voltar">Voltar para Brasil</button>
+    </div>
+    <div class="grid two">
+      <div>
+        <div class="grid cards" id="cards"></div>
+      </div>
+      <div class="card map-wrap">
+        <div class="c-label">Desemprego por estado — último trimestre</div>
+        <div class="card-body">
+          <svg class="map" id="mapa" viewBox="0 0 600 560" role="img" aria-label="Mapa do Brasil por taxa de desemprego"></svg>
+          <div class="legend" id="map-legend"></div>
+          <select class="select-state" id="select-state" aria-label="Escolher estado"></select>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="atividade">
+    <h2>Atividade</h2>
+    <div class="sec-sub">PIB trimestral (var. trimestre contra trimestre anterior, com ajuste sazonal) e IBC-Br (var. mensal).</div>
+    <div class="grid cols2">
+      <div class="card"><div class="chart-head"><div class="c-label">PIB — var. trimestral (12 trimestres)</div><div class="chart-last" id="last-pib"></div></div><div class="chart-box" id="chart-pib"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>PIB (% t/t−1)</span><span><span class="sw" style="background:var(--orange)"></span>Negativas</span></div></div>
+      <div class="card"><div class="chart-head"><div class="c-label">IBC-Br — var. mensal (desde jan/2024)</div><div class="chart-last" id="last-ibcbr"></div></div><div class="chart-box" id="chart-ibcbr"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>IBC-Br (% m/m)</span></div></div>
+    </div>
+  </section>
+
+  <section id="mercado-de-trabalho">
+    <h2>Mercado de trabalho</h2>
+    <div class="sec-sub" id="sub-desemprego">Taxa de desocupação (PNAD Contínua).</div>
+    <div class="grid cols2">
+      <div class="card"><div class="chart-head"><div class="c-label" id="label-desemprego">Desemprego — Brasil (trimestre móvel)</div><div class="chart-last" id="last-desemprego"></div></div><div class="chart-box" id="chart-desemprego"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>Taxa de desocupação (%)</span></div></div>
+      <div>
+        <div class="grid cols2">
+          <div class="card"><div class="c-label">5 maiores taxas por estado</div><table class="rank" id="rank-maiores"></table></div>
+          <div class="card"><div class="c-label">5 menores taxas por estado</div><table class="rank" id="rank-menores"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="inflacao">
+    <h2>Inflação</h2>
+    <div class="sec-sub" id="sub-inflacao">IPCA acumulado em 12 meses — meta de 3,0% com intervalo de 1,5% a 4,5%.</div>
+    <div class="grid cols2">
+      <div class="card"><div class="chart-head"><div class="c-label" id="label-ipca">IPCA em 12 meses — Brasil</div><div class="chart-last" id="last-ipca"></div></div><div class="chart-box" id="chart-ipca"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>IPCA 12m (%)</span><span><span class="sw" style="background:#E4E7EC"></span>Faixa da meta</span></div></div>
+      <div class="card"><div class="chart-head"><div class="c-label">IPCA em 12 meses — 16 áreas do IBGE</div><div class="chart-last" id="last-areas"></div></div><div class="chart-box" id="chart-areas"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>Dentro da meta</span><span><span class="sw" style="background:var(--orange)"></span>Acima do teto (4,5%)</span></div></div>
+    </div>
+  </section>
+
+  <section id="juros-e-cambio">
+    <h2>Juros e câmbio</h2>
+    <div class="sec-sub">Meta Selic (degraus desde jan/2025) e dólar PTAX de venda (últimos 6 meses).</div>
+    <div class="grid cols2">
+      <div class="card"><div class="chart-head"><div class="c-label">Selic — meta (% a.a.)</div><div class="chart-last" id="last-selic"></div></div><div class="chart-box" id="chart-selic"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>Selic meta</span></div></div>
+      <div class="card"><div class="chart-head"><div class="c-label">Dólar PTAX venda (R$)</div><div class="chart-last" id="last-dolar"></div></div><div class="chart-box" id="chart-dolar"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>PTAX (R$/US$)</span></div></div>
+    </div>
+  </section>
+
+  <section id="fiscal">
+    <h2>Fiscal</h2>
+    <div class="sec-sub">Resultado primário do setor público consolidado (12 meses, % do PIB — valor positivo = déficit) e dívida bruta do governo geral.</div>
+    <div class="grid cols2">
+      <div class="card"><div class="chart-head"><div class="c-label">Resultado primário em 12 meses (% do PIB)</div><div class="chart-last" id="last-primario"></div></div><div class="chart-box" id="chart-primario"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>Primário 12m (% PIB)</span><span style="color:var(--muted)">positivo = déficit</span></div></div>
+      <div class="card"><div class="chart-head"><div class="c-label">Dívida bruta do governo geral (% do PIB)</div><div class="chart-last" id="last-divida"></div></div><div class="chart-box" id="chart-divida"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>Dívida bruta (% PIB)</span></div></div>
+    </div>
+  </section>
+
+  <section id="setor-externo">
+    <h2>Setor externo</h2>
+    <div class="sec-sub">Transações correntes (12 meses, % do PIB) e reservas internacionais.</div>
+    <div class="grid cols2">
+      <div class="card"><div class="chart-head"><div class="c-label">Transações correntes em 12 meses (% do PIB)</div><div class="chart-last" id="last-transc"></div></div><div class="chart-box" id="chart-transc"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>Trans. correntes (% PIB)</span></div></div>
+      <div class="card"><div class="chart-head"><div class="c-label">Reservas internacionais (US$ milhões)</div><div class="chart-last" id="last-reservas"></div></div><div class="chart-box" id="chart-reservas"></div><div class="chart-legend"><span><span class="sw" style="background:var(--blue)"></span>Reservas (US$ mi)</span></div></div>
+    </div>
+  </section>
+
+  <section id="calendario">
+    <h2>Calendário</h2>
+    <div class="sec-sub">Próximas divulgações de indicadores macroeconômicos.</div>
+    <div class="card"><table class="rank" id="tabela-calendario"></table></div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <h3>Fontes dos dados</h3>
+    <ul id="fontes-list"></ul>
+    <p id="coleta-footer" style="font-size:12px;color:var(--muted);margin-top:14px">Dados coletados em —.</p>
+    <p style="font-size:12px;color:var(--muted);margin-top:6px">Página autocontida: os dados ficam embutidos e não são buscados ao abrir. A atualização automática roda em dias úteis às 9h30 e 15h (horário de Brasília) e republica esta mesma página. O IBGE não divulga IPCA para todos os estados.</p>
+  </div>
+</footer>
+
+<script src="pipeline.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const BLUE = '#2F5FD0';
+  const ORANGE = '#E0782F';
+  const SELECTED = '#F08A3C';
+  const BAND_COLORS = ['#E8EFFB', '#C4D6F2', '#93B1E3', '#5F88D1', '#2F5FD0'];
+  const BAND_LABELS = ['até 3,0%', '3,1 a 4,5%', '4,6 a 5,5%', '5,6 a 6,9%', '7,0% ou mais'];
+
+  let dados = null;
+  let mapa = null;
+  let selecionado = null; // null = Brasil, ou sigla UF
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------------- formatação ----------------
+  function fmt(n, dec) {
+    if (n === null || n === undefined || !Number.isFinite(n)) return '—';
+    dec = (dec === undefined) ? 2 : dec;
+    return n.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace('-', '−');
+  }
+  function fmtVar(n, dec) {
+    if (n === null || n === undefined || !Number.isFinite(n)) return '—';
+    dec = (dec === undefined) ? 2 : dec;
+    let s = n.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace('-', '−');
+    if (n > 0) s = '+' + s;
+    return s;
+  }
+  function fmtPIB(mil) {
+    if (mil === null || mil === undefined) return '—';
+    const reais = mil * 1000;
+    if (reais >= 1e12) return 'R$ ' + fmt(reais / 1e12, 2) + ' tri';
+    if (reais >= 1e9) return 'R$ ' + fmt(reais / 1e9, 1) + ' bi';
+    return 'R$ ' + fmt(reais / 1e6, 0) + ' mi';
+  }
+  function fmtUS(mi) {
+    if (mi === null || mi === undefined) return '—';
+    if (mi >= 1e6) return 'US$ ' + fmt(mi / 1e6, 2) + ' tri';
+    return 'US$ ' + fmt(mi / 1e3, 1) + ' bi';
+  }
+  function bandDesemprego(v) {
+    if (v === null || v === undefined) return -1;
+    if (v <= 3.0) return 0;
+    if (v <= 4.5) return 1;
+    if (v <= 5.5) return 2;
+    if (v <= 6.9) return 3;
+    return 4;
+  }
+
+  // último valor/registro de uma série
+  function lastVal(arr) {
+    if (!arr || !arr.length) return null;
+    return arr[arr.length - 1].valor;
+  }
+  function lastLabel(arr) {
+    if (!arr || !arr.length) return '';
+    return arr[arr.length - 1].label || '';
+  }
+  function setLast(id, value, label, formatter) {
+    const el = $(id);
+    if (!el) return;
+    if (value === null || value === undefined || !Number.isFinite(value)) { el.innerHTML = ''; return; }
+    el.innerHTML = '<span class="lv">' + (formatter ? formatter(value) : fmt(value, 2)) + '</span>' +
+      (label ? '<span class="ld">' + label + '</span>' : '');
+  }
+
+  // ---------------- gráfico SVG ----------------
+  function niceTicks(min, max, count) {
+    if (min === max) { min -= 1; max += 1; }
+    const span = max - min;
+    const step0 = span / count;
+    const mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const norm = step0 / mag;
+    let step = mag;
+    if (norm < 1.5) step = mag;
+    else if (norm < 3) step = 2 * mag;
+    else if (norm < 7) step = 5 * mag;
+    else step = 10 * mag;
+    const start = Math.ceil(min / step) * step;
+    const ticks = [];
+    for (let v = start; v <= max + step * 1e-6; v += step) ticks.push(round1(v));
+    return ticks;
+  }
+  function round1(v) { return Math.round(v * 1e6) / 1e6; }
+
+  function renderChart(el, cfg) {
+    // cfg: { type, data:[{label,valor}], color, band:{min,max}, threshold, format, yDec, area }
+    if (!el) return;
+    el.innerHTML = '';
+    const data = (cfg.data || []).filter((d) => d && d.valor !== null && d.valor !== undefined);
+    if (!data.length) { el.innerHTML = '<div class="note">Sem dados disponíveis.</div>'; return; }
+
+    const W = 600, H = 240;
+    const padL = cfg.padL || 46, padR = 12, padT = 14, padB = 30;
+    const iw = W - padL - padR, ih = H - padT - padB;
+
+    let min = Infinity, max = -Infinity;
+    for (const d of data) { if (d.valor < min) min = d.valor; if (d.valor > max) max = d.valor; }
+    if (cfg.band) { min = Math.min(min, cfg.band.min); max = Math.max(max, cfg.band.max); }
+    if (cfg.type === 'bar') { if (min > 0) min = 0; }
+    if (min === max) { min -= 1; max += 1; }
+    const padY = (max - min) * 0.08 || 1;
+    min -= padY; max += padY;
+
+    const X = (i) => padL + (data.length === 1 ? iw / 2 : (i / (data.length - 1)) * iw);
+    const Y = (v) => padT + ih - ((v - min) / (max - min)) * ih;
+
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">';
+
+    // faixa de referência
+    if (cfg.band) {
+      const y1 = Y(cfg.band.max), y2 = Y(cfg.band.min);
+      svg += '<rect x="' + padL + '" y="' + y1 + '" width="' + iw + '" height="' + Math.abs(y2 - y1) + '" fill="#E4E7EC" opacity=".55"/>';
+      svg += '<line x1="' + padL + '" y1="' + Y(cfg.band.max) + '" x2="' + (W - padR) + '" y2="' + Y(cfg.band.max) + '" stroke="#c7cdd6" stroke-dasharray="3 3"/>';
+    }
+    if (cfg.band) {
+      // linha central da meta
+      svg += '<line x1="' + padL + '" y1="' + Y(3.0) + '" x2="' + (W - padR) + '" y2="' + Y(3.0) + '" stroke="#9aa1ac" stroke-dasharray="2 3"/>';
+    }
+
+    // grade y
+    const ticks = niceTicks(min, max, 5);
+    for (const t of ticks) {
+      svg += '<line x1="' + padL + '" y1="' + Y(t) + '" x2="' + (W - padR) + '" y2="' + Y(t) + '" stroke="#EDEFF3" stroke-width="1"/>';
+      svg += '<text x="' + (padL - 6) + '" y="' + (Y(t) + 3.5) + '" text-anchor="end" font-size="10" fill="#9aa1ac">' + fmt(t, cfg.yDec || 0) + '</text>';
+    }
+
+    const pts = data.map((d, i) => [X(i), Y(d.valor), d]);
+
+    // eixos x (rótulos) — evita sobreposição no fim da série
+    const labelStep = Math.ceil(data.length / 8);
+    const labelIdx = new Set();
+    for (let i = 0; i < data.length; i += labelStep) labelIdx.add(i);
+    if (data.length > 1) {
+      const prev = Math.max(...labelIdx);
+      if (data.length - 1 >= prev + labelStep) labelIdx.add(data.length - 1);
+    }
+    data.forEach((d, i) => {
+      if (!labelIdx.has(i)) return;
+      svg += '<text x="' + X(i) + '" y="' + (H - 9) + '" text-anchor="middle" font-size="9.5" fill="#9aa1ac">' + d.label + '</text>';
+    });
+
+    // série
+    if (cfg.type === 'bar') {
+      const bw = Math.min(40, (iw / data.length) * 0.62);
+      const zeroY = Y(0);
+      data.forEach((d, i) => {
+        const x = X(i);
+        const yTop = Math.min(Y(d.valor), zeroY);
+        const h = Math.max(Math.abs(Y(d.valor) - zeroY), 0.5);
+        let fill = cfg.color || BLUE;
+        if (cfg.threshold !== undefined && d.valor > cfg.threshold) fill = ORANGE;
+        else if (cfg.negativeOrange && d.valor < 0) fill = ORANGE;
+        svg += '<rect x="' + (x - bw / 2) + '" y="' + yTop + '" width="' + bw + '" height="' + h + '" rx="2" fill="' + fill + '" data-i="' + i + '"/>';
+      });
+    } else if (cfg.type === 'step') {
+      let dpath = '';
+      for (let i = 0; i < pts.length; i++) {
+        if (i === 0) dpath += 'M' + pts[i][0] + ' ' + pts[i][1];
+        else dpath += ' H' + pts[i][0] + ' V' + pts[i][1];
+      }
+      // estende o último degrau até a borda direita
+      dpath += ' H' + (W - padR);
+      svg += '<path d="' + dpath + '" fill="none" stroke="' + (cfg.color || BLUE) + '" stroke-width="2"/>';
+      // pontos
+      pts.forEach((p) => { svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.6" fill="' + (cfg.color || BLUE) + '" data-i="' + data.indexOf(p[2]) + '"/>'; });
+    } else {
+      let dpath = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0] + ' ' + p[1]).join(' ');
+      svg += '<path d="' + dpath + '" fill="none" stroke="' + (cfg.color || BLUE) + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      if (cfg.area) {
+        svg += '<path d="' + dpath + ' L' + pts[pts.length - 1][0] + ' ' + Y(min) + ' L' + pts[0][0] + ' ' + Y(min) + ' Z" fill="' + (cfg.color || BLUE) + '" opacity=".08"/>';
+      }
+      pts.forEach((p, i) => { if (data.length <= 60) svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.2" fill="' + (cfg.color || BLUE) + '" data-i="' + i + '"/>'; });
+    }
+
+    // overlay para hover
+    svg += '<rect x="' + padL + '" y="' + padT + '" width="' + iw + '" height="' + ih + '" fill="transparent" data-hover="1"/>';
+    svg += '</svg>';
+
+    el.innerHTML = svg;
+    const tip = document.createElement('div');
+    tip.className = 'chart-tip';
+    el.appendChild(tip);
+    el.style.position = 'relative';
+
+    const svgEl = el.querySelector('svg');
+    function showTip(i) {
+      const d = data[i];
+      if (!d) return;
+      tip.innerHTML = '<div class="t-l">' + d.label + '</div><div class="t-v">' + (cfg.format ? cfg.format(d.valor) : fmt(d.valor, cfg.yDec || 1)) + '</div>';
+      tip.style.opacity = '1';
+      const rect = svgEl.getBoundingClientRect();
+      const px = X(i) / W * rect.width;
+      const py = Y(d.valor) / H * rect.height;
+      tip.style.left = px + 'px';
+      tip.style.top = py + 'px';
+    }
+    function hideTip() { tip.style.opacity = '0'; }
+
+    svgEl.addEventListener('mousemove', (e) => {
+      const rect = svgEl.getBoundingClientRect();
+      const rx = ((e.clientX - rect.left) / rect.width) * W;
+      let i = Math.round(((rx - padL) / iw) * (data.length - 1));
+      i = Math.max(0, Math.min(data.length - 1, i));
+      // linha guia
+      let guide = svgEl.querySelector('.guide');
+      if (!guide) { guide = document.createElementNS('http://www.w3.org/2000/svg', 'line'); guide.setAttribute('class', 'guide'); guide.setAttribute('stroke', '#c7cdd6'); guide.setAttribute('stroke-dasharray', '2 2'); svgEl.appendChild(guide); }
+      guide.setAttribute('x1', X(i)); guide.setAttribute('x2', X(i));
+      guide.setAttribute('y1', padT); guide.setAttribute('y2', padT + ih);
+      showTip(i);
+    });
+    svgEl.addEventListener('mouseleave', () => { hideTip(); const g = svgEl.querySelector('.guide'); if (g) g.remove(); });
+    svgEl.addEventListener('touchstart', (e) => {
+      const rect = svgEl.getBoundingClientRect();
+      const t = e.touches[0];
+      const rx = ((t.clientX - rect.left) / rect.width) * W;
+      let i = Math.round(((rx - padL) / iw) * (data.length - 1));
+      i = Math.max(0, Math.min(data.length - 1, i));
+      showTip(i);
+    });
+    svgEl.addEventListener('touchend', hideTip);
+  }
+
+  // barras horizontais (16 áreas do IPCA)
+  function renderHBar(el, data, threshold) {
+    if (!el) return;
+    el.innerHTML = '';
+    const rows = (data || []).filter((d) => d && d.valor !== null && d.valor !== undefined);
+    if (!rows.length) { el.innerHTML = '<div class="note">Sem dados disponíveis.</div>'; return; }
+    const max = Math.max(...rows.map((d) => d.valor), threshold || 0);
+    const H = rows.length * 26 + 10;
+    const padL = 128, padR = 44, padT = 8, padB = 8;
+    const W = 600, iw = W - padL - padR;
+
+    const X = (v) => padL + (v / max) * iw;
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">';
+    // linha do teto
+    if (threshold !== undefined) {
+      svg += '<line x1="' + X(threshold) + '" y1="' + padT + '" x2="' + X(threshold) + '" y2="' + (H - padB) + '" stroke="#E0782F" stroke-dasharray="4 3"/>';
+      svg += '<text x="' + X(threshold) + '" y="' + (padT + 8) + '" text-anchor="middle" font-size="9" fill="#E0782F">teto 4,5%</text>';
+    }
+    rows.forEach((d, i) => {
+      const y = padT + i * 26 + 10;
+      const fill = (threshold !== undefined && d.valor > threshold) ? ORANGE : BLUE;
+      svg += '<text x="' + (padL - 6) + '" y="' + (y + 3.5) + '" text-anchor="end" font-size="10.5" fill="#4b5563">' + d.label + '</text>';
+      svg += '<rect x="' + padL + '" y="' + y + '" width="' + Math.max(X(d.valor) - padL, 1) + '" height="13" rx="2" fill="' + fill + '"/>';
+      svg += '<text x="' + (X(d.valor) + 4) + '" y="' + (y + 10.5) + '" font-size="10" font-weight="600" fill="' + (d.valor > (threshold || Infinity) ? ORANGE : '#334155') + '">' + fmt(d.valor, 2) + '%</text>';
+    });
+    svg += '</svg>';
+    el.innerHTML = svg;
+  }
+
+  // ---------------- renderização ----------------
+  function renderHeader() {
+    $('atualizado-em').textContent = dados.atualizadoEmDisplay || '—';
+    const pill = $('erros-pill');
+    if (dados.erros && dados.erros.length) {
+      pill.style.display = '';
+      pill.textContent = dados.erros.length + ' fonte(s) com falha';
+      $('status-dot').className = 'dot err';
+    } else {
+      pill.style.display = 'none';
+      $('status-dot').className = 'dot';
+    }
+  }
+
+  function renderProximas() {
+    const el = $('strip-releases');
+    el.innerHTML = '';
+    (dados.proximas || []).forEach((p) => {
+      const div = document.createElement('div');
+      div.className = 'release' + (p.hoje ? ' today' : '');
+      div.innerHTML =
+        (p.hoje ? '<span class="tag">Hoje</span>' : '') +
+        '<div><span class="r-date">' + p.dataDisplay + '</span><span class="r-time">' + p.horario + '</span></div>' +
+        '<div class="r-ind">' + p.indicador + '</div>' +
+        '<div class="r-ref">' + p.diaSemana + ' · ref. ' + p.referencia + '</div>' +
+        '<div class="r-src">' + p.fonte + '</div>';
+      el.appendChild(div);
+    });
+  }
+
+  function cardHTML(label, valueHtml, sub, period, src, valueClass) {
+    return '<div class="card">' +
+      '<div class="c-label">' + label + '</div>' +
+      '<div class="c-value' + (valueClass ? ' ' + valueClass : '') + '">' + valueHtml + '</div>' +
+      (sub ? '<div class="c-sub">' + sub + '</div>' : '') +
+      '<div class="c-period">' + period + '</div>' +
+      '<div class="c-src">' + src + '</div>' +
+      '</div>';
+  }
+
+  function renderCards() {
+    const el = $('cards');
+    const c = dados.cards || {};
+    const b = dados.brasil || {};
+
+    const src = (k) => dados.fontes && dados.fontes[k] ? dados.fontes[k].nome : '';
+
+    if (!selecionado) {
+      const pib = c.pib || {};
+      const ibcbr = c.ibcbr || {};
+      const des = c.desemprego || {};
+      const ipca = c.ipca || {};
+      const selic = c.selic || {};
+      const dolar = c.dolar || {};
+      el.innerHTML =
+        cardHTML('PIB (t/t−1, saz.)', fmtVar(pib.valor, 1) + '<small>%</small>', 'var. trimestre vs. anterior', pib.periodo || '—', src('pib'), (pib.valor < 0 ? 'neg' : '')) +
+        cardHTML('IBC-Br (m/m)', fmtVar(ibcbr.valor, 2) + '<small>%</small>', 'var. mensal, com ajuste sazonal', ibcbr.periodo || '—', src('ibcbr'), (ibcbr.valor < 0 ? 'neg' : '')) +
+        cardHTML('Desemprego', fmt(des.valor, 1) + '<small>%</small>', 'trimestre móvel', des.periodo || '—', src('desemprego')) +
+        cardHTML('IPCA em 12 meses', fmt(ipca.valor, 2) + '<small>%</small>' + '<span class="tag-meta' + (ipca.valor > 4.5 ? ' hot' : '') + '">meta 3% ± 1,5 p.p.</span>', 'acumulado em 12 meses', ipca.periodo || '—', src('ipca'), (ipca.valor > 4.5 ? 'neg' : '')) +
+        cardHTML('Selic', fmt(selic.valor, 2) + '<small>% a.a.</small>', 'meta Selic', selic.periodo || '—', src('selic')) +
+        cardHTML('Dólar PTAX', 'R$ ' + fmt(dolar.valor, 4), 'venda', dolar.periodo || '—', src('dolar'));
+    } else {
+      const uf = selecionado;
+      const e = dados.estados && dados.estados[uf] ? dados.estados[uf] : {};
+      const desBr = b.desempregoTrimestral ? b.desempregoTrimestral.valor : null;
+      const diff = (e.desemprego !== null && desBr !== null) ? e.desemprego - desBr : null;
+      const ipcaArea = e.ipcaArea;
+      const ipcaBr = (dados.cards.ipca || {}).valor;
+
+      let cardIPCA, cardPIB;
+      if (ipcaArea && dados.ipcaAreas && dados.ipcaAreas[ipcaArea]) {
+        const s = dados.ipcaAreas[ipcaArea];
+        const last = s[s.length - 1];
+        cardIPCA = cardHTML('IPCA da área — ' + ipcaArea,
+          fmt(last.valor, 2) + '<small>%</small>' + (last.valor > 4.5 ? '<span class="tag-meta hot">acima do teto</span>' : ''),
+          'acumulado em 12 meses', last.label, 'IBGE · IPCA por área', (last.valor > 4.5 ? 'neg' : ''));
+      } else {
+        cardIPCA = cardHTML('IPCA',
+          fmt(ipcaBr, 2) + '<small>%</small>' + '<span class="tag-nacional">Nacional</span>',
+          'O IBGE não mede o IPCA neste estado; este é o do Brasil.', (dados.cards.ipca || {}).periodo || '—', 'IBGE · IPCA', (ipcaBr > 4.5 ? 'neg' : ''));
+      }
+      const share = (e.pib && b.pibTotal) ? (e.pib / b.pibTotal) * 100 : null;
+      cardPIB = cardHTML('PIB estadual', fmtPIB(e.pib),
+        (share !== null ? fmt(share, 1) + '% do PIB do Brasil' : ''),
+        '<span class="tag-last">Último dado: ' + (e.pibAno || '—') + '</span>', 'IBGE · Contas Regionais');
+
+      const pibNac = dados.cards.pib || {};
+      const selic = dados.cards.selic || {};
+      const dolar = dados.cards.dolar || {};
+
+      el.innerHTML =
+        cardHTML('Desemprego — ' + (e.nome || uf),
+          fmt(e.desemprego, 1) + '<small>%</small>',
+          (diff !== null ? (diff > 0 ? '+' : '') + fmt(diff, 1) + ' p.p. vs Brasil' : ''),
+          e.desempregoPeriodo || '—', src('desemprego')) +
+        cardIPCA +
+        cardPIB +
+        cardHTML('PIB (t/t−1)', fmtVar(pibNac.valor, 1) + '<small>%</small>' + '<span class="tag-nacional">Nacional</span>', 'var. trimestre vs. anterior', pibNac.periodo || '—', src('pib'), (pibNac.valor < 0 ? 'neg' : '')) +
+        cardHTML('Selic', fmt(selic.valor, 2) + '<small>% a.a.</small>' + '<span class="tag-nacional">Nacional</span>', 'meta Selic', selic.periodo || '—', src('selic')) +
+        cardHTML('Dólar PTAX', 'R$ ' + fmt(dolar.valor, 4) + '<span class="tag-nacional">Nacional</span>', 'venda', dolar.periodo || '—', src('dolar'));
+    }
+  }
+
+  function renderMapa() {
+    const svg = $('mapa');
+    svg.innerHTML = '';
+    if (!mapa) return;
+
+    // projeção
+    let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+    const allPts = [];
+    mapa.features.forEach((f) => {
+      const geom = f.geometry;
+      const walk = (coords) => {
+        if (typeof coords[0] === 'number') { allPts.push(coords); }
+        else coords.forEach(walk);
+      };
+      walk(geom.coordinates);
+    });
+    allPts.forEach(([lon, lat]) => {
+      if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
+      if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
+    });
+    const W = 600, pad = 6;
+    const spanLon = maxLon - minLon, spanLat = maxLat - minLat;
+    const H = Math.round((W - pad * 2) * (spanLat / spanLon)) + pad * 2;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    const X = (lon) => pad + ((lon - minLon) / spanLon) * (W - pad * 2);
+    const Y = (lat) => pad + ((maxLat - lat) / spanLat) * (H - pad * 2);
+
+    const geomToPath = (geom) => {
+      const ring = (r) => r.map(([lon, lat], i) => (i === 0 ? 'M' : 'L') + X(lon).toFixed(2) + ' ' + Y(lat).toFixed(2)).join(' ') + 'Z';
+      if (geom.type === 'Polygon') return geom.coordinates.map(ring).join(' ');
+      if (geom.type === 'MultiPolygon') return geom.coordinates.map((p) => p.map(ring).join(' ')).join(' ');
+      return '';
+    };
+
+    const ufByCodigo = {};
+    Object.values(dados.estados).forEach((e) => { ufByCodigo[e.codigo] = e; });
+
+    mapa.features.forEach((f) => {
+      const cod = f.properties.codarea;
+      const e = ufByCodigo[cod];
+      if (!e) return;
+      const d = e.desemprego;
+      const b = bandDesemprego(d);
+      const fill = b < 0 ? '#E4E7EC' : BAND_COLORS[b];
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', geomToPath(f.geometry));
+      path.setAttribute('class', 'state');
+      path.setAttribute('fill', fill);
+      if (selecionado === e.uf) path.classList.add('sel');
+      path.addEventListener('click', () => toggleEstado(e.uf));
+      const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+      title.textContent = e.nome + ' — ' + (d === null ? 'sem dado' : fmt(d, 1) + '%');
+      path.appendChild(title);
+      svg.appendChild(path);
+    });
+
+    // legenda
+    const lg = $('map-legend');
+    lg.innerHTML = BAND_LABELS.map((l, i) =>
+      '<span class="lg"><span class="sw" style="background:' + BAND_COLORS[i] + '"></span>' + l + '</span>').join('');
+
+    // select
+    const sel = $('select-state');
+    sel.innerHTML = '<option value="">Brasil</option>' +
+      Object.values(dados.estados).sort((a, b) => a.nome.localeCompare(b.nome))
+        .map((e) => '<option value="' + e.uf + '"' + (selecionado === e.uf ? ' selected' : '') + '>' + e.nome + ' — ' + (e.desemprego === null ? '—' : fmt(e.desemprego, 1) + '%') + '</option>').join('');
+    sel.onchange = () => { sel.value ? toggleEstado(sel.value) : toggleEstado(null); };
+
+    $('state-banner').classList.toggle('hidden', !selecionado);
+    if (selecionado) $('state-name').textContent = dados.estados[selecionado].nome + (selecionado === 'DF' ? ' (DF)' : '');
+  }
+
+  function toggleEstado(uf) {
+    selecionado = (selecionado === uf) ? null : uf;
+    renderCards();
+    renderMapa();
+    renderChartsEstado();
+  }
+
+  // ---------------- gráficos por seção ----------------
+  function renderCharts() {
+    const s = dados.series || {};
+    renderChart($('chart-pib'), { type: 'bar', data: s.pib, color: BLUE, yDec: 1, negativeOrange: true, format: (v) => fmtVar(v, 1) + '%' });
+    setLast('last-pib', lastVal(s.pib), lastLabel(s.pib), (v) => fmtVar(v, 1) + '%');
+
+    renderChart($('chart-ibcbr'), { type: 'line', data: s.ibcbr, color: BLUE, area: true, yDec: 1, format: (v) => fmtVar(v, 2) + '%' });
+    setLast('last-ibcbr', lastVal(s.ibcbr), lastLabel(s.ibcbr), (v) => fmtVar(v, 2) + '%');
+
+    // desemprego / inflação / selic / dólar / fiscal / externo
+    renderChart($('chart-desemprego'), { type: 'line', data: s.desemprego, color: BLUE, area: true, yDec: 1, format: (v) => fmt(v, 1) + '%' });
+    renderChart($('chart-ipca'), { type: 'line', data: s.ipca, color: BLUE, band: { min: 1.5, max: 4.5 }, yDec: 1, format: (v) => fmt(v, 2) + '%' });
+    renderHBar($('chart-areas'), areasBarData(), 4.5);
+    setLast('last-areas', lastVal(s.ipca), lastLabel(s.ipca), (v) => fmt(v, 2) + '%');
+    renderChart($('chart-selic'), { type: 'step', data: s.selic, color: BLUE, yDec: 1, format: (v) => fmt(v, 2) + '%' });
+    setLast('last-selic', lastVal(s.selic), lastLabel(s.selic), (v) => fmt(v, 2) + '%');
+    renderChart($('chart-dolar'), { type: 'line', data: s.dolar, color: BLUE, yDec: 2, format: (v) => 'R$ ' + fmt(v, 2) });
+    setLast('last-dolar', lastVal(s.dolar), lastLabel(s.dolar), (v) => 'R$ ' + fmt(v, 4));
+
+    const prim = lastN(s.primario, 24), div = lastN(s.divida, 24), tc = lastN(s.transCorrentes, 24), res = lastN(s.reservas, 90);
+    renderChart($('chart-primario'), { type: 'line', data: prim, color: BLUE, yDec: 1, format: (v) => fmt(v, 2) + '%' });
+    setLast('last-primario', lastVal(prim), lastLabel(prim), (v) => fmt(v, 2) + '%');
+    renderChart($('chart-divida'), { type: 'line', data: div, color: BLUE, yDec: 0, format: (v) => fmt(v, 1) + '%' });
+    setLast('last-divida', lastVal(div), lastLabel(div), (v) => fmt(v, 1) + '%');
+    renderChart($('chart-transc'), { type: 'line', data: tc, color: BLUE, yDec: 1, format: (v) => fmt(v, 2) + '%' });
+    setLast('last-transc', lastVal(tc), lastLabel(tc), (v) => fmt(v, 2) + '%');
+    renderChart($('chart-reservas'), { type: 'line', data: res, color: BLUE, yDec: 0, format: (v) => 'US$ ' + fmt(v, 0) + ' mi' });
+    setLast('last-reservas', lastVal(res), lastLabel(res), (v) => fmtUS(v));
+
+    renderTabelasDesemprego();
+    renderCalendario();
+  }
+
+  function lastN(arr, n) { return arr.slice(-n); }
+
+  function areasBarData() {
+    return (dados.ipcaAreasLatest || []).map((a) => ({ label: a.area, valor: a.valor }));
+  }
+
+  const FONTES_CHART = {
+    'chart-pib': 'IBGE · SIDRA — Contas Nacionais Trimestrais (t. 5932)',
+    'chart-ibcbr': 'Banco Central · SGS — IBC-Br (s. 24364)',
+    'chart-desemprego': 'IBGE · PNAD Contínua (t. 6381/4099)',
+    'chart-ipca': 'IBGE · SIDRA — IPCA (t. 1737)',
+    'chart-areas': 'IBGE · SIDRA — IPCA por área (t. 7060)',
+    'chart-selic': 'Banco Central · SGS — Selic meta (s. 432)',
+    'chart-dolar': 'Banco Central · SGS — Dólar PTAX venda (s. 1)',
+    'chart-primario': 'Banco Central · SGS — Resultado primário 12m (s. 5793)',
+    'chart-divida': 'Banco Central · SGS — Dívida bruta GG (s. 13762)',
+    'chart-transc': 'Banco Central · SGS — Transações correntes 12m (s. 23079)',
+    'chart-reservas': 'Banco Central · SGS — Reservas internacionais (s. 13621)',
+  };
+  const CHARTS_NACIONAIS = ['chart-pib', 'chart-ibcbr', 'chart-areas', 'chart-selic', 'chart-dolar', 'chart-primario', 'chart-divida', 'chart-transc', 'chart-reservas'];
+
+  function renderChartSources() {
+    Object.entries(FONTES_CHART).forEach(([id, txt]) => {
+      const box = $(id);
+      const card = box && box.closest('.card');
+      if (!card || card.querySelector('.chart-source')) return;
+      const div = document.createElement('div');
+      div.className = 'c-src chart-source';
+      div.style.marginTop = '8px';
+      div.textContent = 'Fonte: ' + txt;
+      card.appendChild(div);
+    });
+  }
+
+  // etiqueta "Nacional" nos gráficos que continuam no Brasil quando há estado selecionado
+  function markNacional(on) {
+    CHARTS_NACIONAIS.forEach((id) => {
+      const box = $(id);
+      const card = box && box.closest('.card');
+      const lab = card && card.querySelector('.chart-head .c-label');
+      if (!lab) return;
+      let tag = lab.querySelector('.tag-nacional');
+      if (on && !tag) {
+        tag = document.createElement('span');
+        tag.className = 'tag-nacional';
+        tag.textContent = 'Nacional';
+        lab.appendChild(tag);
+      } else if (!on && tag) {
+        tag.remove();
+      }
+    });
+  }
+
+  function renderChartsEstado() {
+    // desemprego: estado (trimestral) vs Brasil
+    if (selecionado) {
+      const e = dados.estados[selecionado];
+      $('label-desemprego').textContent = 'Desemprego — ' + e.nome + ' (trimestral)';
+      $('sub-desemprego').textContent = 'Taxa de desocupação trimestral de ' + e.nome + ' (PNAD Contínua).';
+      renderChart($('chart-desemprego'), { type: 'line', data: e.desempregoSerie, color: SELECTED, area: true, yDec: 1, format: (v) => fmt(v, 1) + '%' });
+      setLast('last-desemprego', lastVal(e.desempregoSerie), lastLabel(e.desempregoSerie), (v) => fmt(v, 1) + '%');
+
+      // IPCA: área do estado, se houver
+      if (e.ipcaArea && dados.ipcaAreas[e.ipcaArea]) {
+        $('label-ipca').textContent = 'IPCA em 12 meses — ' + e.ipcaArea;
+        $('sub-inflacao').textContent = 'IPCA em 12 meses da área de ' + e.ipcaArea + ' — meta de 3,0% ± 1,5 p.p.';
+        renderChart($('chart-ipca'), { type: 'line', data: dados.ipcaAreas[e.ipcaArea], color: SELECTED, band: { min: 1.5, max: 4.5 }, yDec: 1, format: (v) => fmt(v, 2) + '%' });
+        setLast('last-ipca', lastVal(dados.ipcaAreas[e.ipcaArea]), lastLabel(dados.ipcaAreas[e.ipcaArea]), (v) => fmt(v, 2) + '%');
+      } else {
+        $('label-ipca').textContent = 'IPCA em 12 meses — Brasil';
+        $('sub-inflacao').textContent = 'O IBGE não mede o IPCA neste estado; exibindo o do Brasil (meta 3,0% ± 1,5 p.p.).';
+        renderChart($('chart-ipca'), { type: 'line', data: dados.series.ipca, color: BLUE, band: { min: 1.5, max: 4.5 }, yDec: 1, format: (v) => fmt(v, 2) + '%' });
+        setLast('last-ipca', lastVal(dados.series.ipca), lastLabel(dados.series.ipca), (v) => fmt(v, 2) + '%');
+      }
+    } else {
+      $('label-desemprego').textContent = 'Desemprego — Brasil (trimestre móvel)';
+      $('sub-desemprego').textContent = 'Taxa de desocupação (PNAD Contínua).';
+      renderChart($('chart-desemprego'), { type: 'line', data: dados.series.desemprego, color: BLUE, area: true, yDec: 1, format: (v) => fmt(v, 1) + '%' });
+      setLast('last-desemprego', lastVal(dados.series.desemprego), lastLabel(dados.series.desemprego), (v) => fmt(v, 1) + '%');
+      $('label-ipca').textContent = 'IPCA em 12 meses — Brasil';
+      $('sub-inflacao').textContent = 'IPCA acumulado em 12 meses — meta de 3,0% com intervalo de 1,5% a 4,5%.';
+      renderChart($('chart-ipca'), { type: 'line', data: dados.series.ipca, color: BLUE, band: { min: 1.5, max: 4.5 }, yDec: 1, format: (v) => fmt(v, 2) + '%' });
+      setLast('last-ipca', lastVal(dados.series.ipca), lastLabel(dados.series.ipca), (v) => fmt(v, 2) + '%');
+    }
+    markNacional(!!selecionado);
+  }
+
+  function renderTabelasDesemprego() {
+    const estados = Object.values(dados.estados).filter((e) => e.desemprego !== null);
+    const br = dados.brasil.desempregoTrimestral ? dados.brasil.desempregoTrimestral.valor : null;
+    estados.sort((a, b) => b.desemprego - a.desemprego);
+    const row = (e) => {
+      const diff = (e.desemprego !== null && br !== null) ? e.desemprego - br : null;
+      return '<tr><td>' + e.nome + '</td><td class="num">' + fmt(e.desemprego, 1) + '%</td><td class="num ' + (diff === null ? '' : (diff > 0 ? 'diff-pos' : 'diff-neg')) + '">' + (diff === null ? '—' : (diff > 0 ? '+' : '') + fmt(diff, 1) + ' p.p.') + '</td></tr>';
+    };
+    $('rank-maiores').innerHTML = '<tr><th>Estado</th><th>Taxa</th><th>vs Brasil</th></tr>' + estados.slice(0, 5).map(row).join('');
+    $('rank-menores').innerHTML = '<tr><th>Estado</th><th>Taxa</th><th>vs Brasil</th></tr>' + estados.slice(-5).reverse().map(row).join('');
+  }
+
+  function renderCalendario() {
+    const rows = (dados.proximas || []).map((p) =>
+      '<tr' + (p.hoje ? ' style="background:var(--blue-soft)"' : '') + '><td>' + p.dataDisplay + ' (' + p.diaSemana + ')' + '</td><td>' + p.horario + '</td><td><b>' + p.indicador + '</b>' + (p.hoje ? ' <span class="pill">hoje</span>' : '') + '</td><td>ref. ' + p.referencia + '</td><td>' + p.fonte + '</td></tr>').join('');
+    $('tabela-calendario').innerHTML = '<tr><th>Data</th><th>Horário</th><th>Indicador</th><th>Referência</th><th>Fonte</th></tr>' + rows;
+  }
+
+  function renderFontes() {
+    const el = $('fontes-list');
+    el.innerHTML = Object.entries(dados.fontes || {}).map(([k, f]) =>
+      '<li><b>' + f.nome + '</b> — ' + f.tabela + '</li>').join('') +
+      '<li><b>IBGE · Serviço de Dados</b> — Calendário de divulgações</li>' +
+      '<li><b>Banco Central</b> — Calendário do Copom e Relatório Focus</li>';
+    const cf = $('coleta-footer');
+    if (cf) cf.textContent = 'Dados coletados em ' + (dados.atualizadoEmDisplay || '—') + ' (horário de Brasília).';
+  }
+
+  // ---------------- navegação ativa ----------------
+  function setupNav() {
+    const links = document.querySelectorAll('#nav-themes a');
+    const sections = [...document.querySelectorAll('section[id]')];
+    const onScroll = () => {
+      let cur = sections[0].id;
+      const y = window.scrollY + 120;
+      for (const s of sections) { if (s.offsetTop <= y) cur = s.id; }
+      links.forEach((a) => a.classList.toggle('active', a.dataset.sec === cur));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  // ---------------- atualizar agora ----------------
+  function showError(msg) {
+    const b = $('error-banner');
+    if (b) b.classList.remove('hidden');
+    if (msg) {
+      const m = $('error-msg');
+      if (m) m.textContent = msg;
+    }
+  }
+  function hideError() {
+    const b = $('error-banner');
+    if (b) b.classList.add('hidden');
+  }
+
+  async function atualizarAgora(silent) {
+    const btn = $('btn-atualizar'), spin = $('spin'), label = $('btn-label');
+    if (!silent) { btn.disabled = true; spin.classList.remove('hidden'); label.textContent = 'Atualizando…'; }
+    try {
+      const fresh = await (window.PainelMacro ? PainelMacro.coletarDados() : null);
+      if (!fresh) throw new Error('pipeline não carregado');
+      const total = !fresh.cards || Object.values(fresh.cards).every((v) => v === null || v === undefined);
+      dados = window.PainelMacro.mergeDados(dados, fresh);
+      renderAll();
+      if (total) {
+        showError('⚠️ Não foi possível atualizar os dados agora. Exibindo os dados da última atualização.');
+      } else if (fresh.erros && fresh.erros.length) {
+        showError('⚠️ ' + fresh.erros.length + ' fonte(s) falhou(aram) na atualização. Exibindo os últimos dados disponíveis.');
+      } else {
+        hideError();
+      }
+    } catch (e) {
+      showError('⚠️ Não foi possível atualizar os dados agora. Exibindo os dados da última atualização.');
+    } finally {
+      if (!silent) { btn.disabled = false; spin.classList.add('hidden'); label.textContent = 'Atualizar agora'; }
+    }
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderProximas();
+    renderCards();
+    renderMapa();
+    renderCharts();
+    renderChartSources();
+    renderChartsEstado();
+    renderFontes();
+  }
+
+  // ---------------- boot ----------------
+  async function boot() {
+    try {
+      const d = window.__PAINEL_DADOS__;
+      const m = window.__PAINEL_MAPA__;
+      if (!d || !m) throw new Error('dados embutidos ausentes — gere a página com node build-single.mjs');
+      dados = d; mapa = m;
+      renderAll();
+      setupNav();
+      $('btn-atualizar').addEventListener('click', () => atualizarAgora(false));
+      $('btn-voltar').addEventListener('click', () => toggleEstado(null));
+      const btnRetry = $('btn-retry');
+      if (btnRetry) btnRetry.addEventListener('click', () => atualizarAgora(false));
+      // Nenhuma busca na internet ao abrir: os dados já vêm embutidos.
+    } catch (e) {
+      document.body.innerHTML = '<div style="padding:40px;font-family:Inter,sans-serif"><h2>Não foi possível carregar o painel.</h2><p style="color:#6B7280">Gere o arquivo autocontido com <code>node build-single.mjs</code>.</p><pre>' + (e && e.message) + '</pre></div>';
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

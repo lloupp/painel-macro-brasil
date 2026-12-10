@@ -1,0 +1,98 @@
+name: Atualizar Painel Macro Brasil
+
+on:
+  schedule:
+    # 09:30 e 15:00 em America/Sao_Paulo (UTC-3 o ano todo, sem horário de verão)
+    - cron: '30 12 * * 1-5'
+    - cron: '0 18 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: atualizar-painel
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Coletar dados oficiais
+        id: coleta
+        run: |
+          if node atualizar.mjs; then
+            echo "falhou=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "falhou=1" >> "$GITHUB_OUTPUT"
+          fi
+          test -f dados.json
+
+      - name: Gerar pagina autocontida
+        run: PAINEL_SRC=painel.src.html PAINEL_OUT=index.html node build-single.mjs
+
+      - name: Publicar no GitHub Pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html dados.json
+          if git diff --cached --quiet; then
+            echo "Sem mudancas nos dados; nada a publicar."
+            exit 0
+          fi
+          msg="Atualizacao automatica $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
+          if [ "${{ steps.coleta.outputs.falhou }}" = "1" ]; then
+            msg="$msg (falha parcial em fontes)"
+          fi
+          git commit -m "$msg"
+          git push
+
+      - name: Abrir ou atualizar aviso de falha
+        if: steps.coleta.outputs.falhou == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NUM=$(gh issue list --state open --limit 50 --json number,title \
+            --jq '.[] | select(.title == "Falha parcial na atualização automática") | .number' | head -n1)
+          {
+            echo "A coleta de $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M') terminou com falha em algumas fontes."
+            echo "O painel foi republicado mantendo o último dado bom dessas fontes."
+            echo
+            echo '<details><summary>Detalhes</summary>'
+            echo
+            echo '```'
+            cat atualizacao.log 2>/dev/null || echo 'sem log'
+            echo '```'
+            echo
+            echo '</details>'
+          } > corpo.md
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body-file corpo.md
+          else
+            gh issue create --title "Falha parcial na atualização automática" --body-file corpo.md
+          fi
+          echo "### Falha parcial" >> "$GITHUB_STEP_SUMMARY"
+          cat atualizacao.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
+      - name: Encerrar aviso quando normalizar
+        if: steps.coleta.outputs.falhou == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NUM=$(gh issue list --state open --limit 50 --json number,title \
+            --jq '.[] | select(.title == "Falha parcial na atualização automática") | .number' | head -n1)
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body "Coleta normalizada em $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')."
+            gh issue close "$NUM"
+          fi
