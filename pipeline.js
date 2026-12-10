@@ -7,22 +7,54 @@
   const TZ = 'America/Sao_Paulo';
 
   // ---------------- helpers ----------------
-  async function getJSON(url, { headers = {}, timeoutMs = 30000, retries = 2 } = {}) {
+  // Serializa chamadas ao BCB: rajadas simultâneas fazem o WAF devolver XML.
+  const hostQueues = new Map();
+  function throttleHost(url, fn) {
+    let host = '';
+    try { host = new URL(url).host; } catch { return fn(); }
+    if (!/bcb\.gov\.br$/i.test(host)) return fn();
+    let q = hostQueues.get(host);
+    if (!q) { q = { tail: Promise.resolve(), last: 0 }; hostQueues.set(host, q); }
+    const run = q.tail.then(async () => {
+      const wait = Math.max(0, 300 - (Date.now() - q.last));
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      try { return await fn(); } finally { q.last = Date.now(); }
+    });
+    q.tail = run.catch(() => {});
+    return run;
+  }
+
+  async function getJSON(url, { headers = {}, timeoutMs = 30000, retries = 3 } = {}) {
     let lastErr;
     for (let i = 0; i <= retries; i++) {
       try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), timeoutMs);
-        const res = await fetch(url, {
-          headers: { 'Accept': 'application/json', ...headers },
-          signal: ctrl.signal,
+        return await throttleHost(url, async () => {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), timeoutMs);
+          try {
+            const res = await fetch(url, {
+              headers: { 'Accept': 'application/json', ...headers },
+              signal: ctrl.signal,
+            });
+            const text = await res.text();
+            if (!res.ok) throw new Error('HTTP ' + res.status + ' para ' + url);
+            let json;
+            try {
+              json = JSON.parse(text);
+            } catch {
+              throw new Error('resposta não-JSON (HTTP ' + res.status + ') em ' + url + ': ' + text.slice(0, 80).replace(/\s+/g, ' '));
+            }
+            return json;
+          } finally {
+            clearTimeout(t);
+          }
         });
-        clearTimeout(t);
-        if (!res.ok) throw new Error('HTTP ' + res.status + ' para ' + url);
-        return await res.json();
       } catch (e) {
         lastErr = e;
-        if (i < retries) await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+        if (i < retries) {
+          const delay = 1500 * Math.pow(2, i) + Math.floor(Math.random() * 600);
+          await new Promise((r) => setTimeout(r, delay));
+        }
       }
     }
     throw lastErr;
