@@ -132,12 +132,25 @@
   }
   .tag-meta.hot { background: var(--orange-soft); color: var(--orange); }
 
-  /* mapa */
+  /* mapa 3D */
   .map-wrap .card-body { position: relative; }
-  svg.map { width: 100%; height: auto; display: block; }
-  svg.map path.state { stroke: #fff; stroke-width: .7; cursor: pointer; transition: fill .12s; }
-  svg.map path.state:hover { stroke: #334155; stroke-width: 1.1; }
-  svg.map path.state.sel { fill: var(--selected) !important; stroke: #fff; stroke-width: 1.4; }
+  .map3d-wrap { position: relative; margin: 2px 0 0; border-radius: 14px;
+    background: radial-gradient(130% 100% at 50% 0%, #E9EFFA 0%, #F5F8FD 52%, #FFFFFF 100%); }
+  canvas.map3d { display: block; width: 100%; height: 380px; touch-action: none; cursor: grab; }
+  canvas.map3d.grabbing { cursor: grabbing; }
+  .map-reset { position: absolute; top: 9px; right: 9px; width: 28px; height: 28px; padding: 0;
+    display: flex; align-items: center; justify-content: center; border: 1px solid var(--border);
+    border-radius: 8px; background: rgba(255,255,255,.86); color: var(--muted); font-size: 15px; cursor: pointer; }
+  .map-reset:hover { color: var(--text); background: #fff; }
+  .map-hint { position: absolute; left: 10px; bottom: 8px; font-size: 10.5px; color: var(--muted);
+    background: rgba(255,255,255,.8); border-radius: 6px; padding: 3px 7px; pointer-events: none; }
+  .map-tip { position: absolute; left: 0; top: 0; display: none; pointer-events: none; z-index: 6;
+    transform: translate(-50%, -100%); background: #16202e; color: #fff; border-radius: 9px;
+    padding: 7px 10px; font-size: 11px; line-height: 1.35; box-shadow: 0 10px 24px rgba(16,24,40,.25); white-space: nowrap; }
+  .map-tip b { display: block; font-size: 12.5px; }
+  .map-tip .v { font-family: 'Space Grotesk'; font-size: 15px; font-weight: 700; }
+  .map-tip .s { color: #b9c6da; }
+  @media (max-width: 560px) { canvas.map3d { height: 330px; } }
   .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .legend .lg { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
   .legend .sw { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,.08); }
@@ -145,9 +158,10 @@
   .back-btn { margin-top: 12px; }
 
   /* tabelas */
-  table.rank { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.rank { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
   table.rank th, table.rank td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
   table.rank th { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; }
+  table.rank th, table.rank td { overflow-wrap: anywhere; }
   table.rank tr:last-child td { border-bottom: 0; }
   table.rank td.num { text-align: right; font-variant-numeric: tabular-nums; }
   .diff-pos { color: var(--bad); font-weight: 600; }
@@ -256,7 +270,12 @@
       <div class="card map-wrap">
         <div class="c-label">Desemprego por estado — último trimestre</div>
         <div class="card-body">
-          <svg class="map" id="mapa" viewBox="0 0 600 560" role="img" aria-label="Mapa do Brasil por taxa de desemprego"></svg>
+          <div class="map3d-wrap">
+            <canvas class="map3d" id="mapa" width="600" height="380" role="img" aria-label="Mapa 3D do Brasil por taxa de desemprego. Arraste para girar e clique em um estado."></canvas>
+            <button class="map-reset" id="map-reset" type="button" title="Redefinir vista" aria-label="Redefinir vista">⟲</button>
+            <div class="map-hint">Arraste para girar · clique num estado · altura = taxa</div>
+            <div class="map-tip" id="map-tip"></div>
+          </div>
           <div class="legend" id="map-legend"></div>
           <select class="select-state" id="select-state" aria-label="Escolher estado"></select>
         </div>
@@ -697,60 +716,123 @@
     }
   }
 
-  function renderMapa() {
-    const svg = $('mapa');
-    svg.innerHTML = '';
-    if (!mapa) return;
+  // ---------------- mapa 3D ----------------
+  const MAPA3D = {
+    source: null, states: [], drawList: [], byUF: {},
+    hover: null, view: { yaw: -0.14, pitch: 0.88 }, raf: 0, installed: false,
+  };
+  const MAPA_EPS = 1.6;      // simplificação dos contornos (unidades do modelo)
+  const MAPA_MIN_AREA = 16;  // ignora ilhotas minúsculas
 
-    // projeção
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+  function simplificar(pts, eps) {
+    if (pts.length < 4) return pts.slice();
+    const keep = new Uint8Array(pts.length);
+    keep[0] = keep[pts.length - 1] = 1;
+    const stack = [[0, pts.length - 1]];
+    while (stack.length) {
+      const [i, j] = stack.pop();
+      const [x1, y1] = pts[i], [x2, y2] = pts[j];
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1e-9;
+      let max = -1, idx = -1;
+      for (let k = i + 1; k < j; k++) {
+        const [x, y] = pts[k];
+        const d = Math.abs(dy * x - dx * y + x2 * y1 - y2 * x1) / len;
+        if (d > max) { max = d; idx = k; }
+      }
+      if (max > eps) { keep[idx] = 1; stack.push([i, idx], [idx, j]); }
+    }
+    const out = [];
+    for (let i = 0; i < pts.length; i++) if (keep[i]) out.push(pts[i]);
+    return out;
+  }
+
+  function areaAnel(r) {
+    let a = 0;
+    for (let i = 0; i < r.length; i++) {
+      const p = r[i], q = r[(i + 1) % r.length];
+      a += p[0] * q[1] - q[0] * p[1];
+    }
+    return Math.abs(a) / 2;
+  }
+
+  function hexRgb(hex) {
+    const h = hex.replace('#', '');
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function rgbCss(rgb, f) {
+    return 'rgb(' + Math.round(clamp(rgb[0] * f, 0, 255)) + ',' +
+      Math.round(clamp(rgb[1] * f, 0, 255)) + ',' + Math.round(clamp(rgb[2] * f, 0, 255)) + ')';
+  }
+
+  function construirMapa3D(m) {
     let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
-    const allPts = [];
-    mapa.features.forEach((f) => {
-      const geom = f.geometry;
-      const walk = (coords) => {
-        if (typeof coords[0] === 'number') { allPts.push(coords); }
-        else coords.forEach(walk);
-      };
-      walk(geom.coordinates);
-    });
-    allPts.forEach(([lon, lat]) => {
-      if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
-      if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
-    });
-    const W = 600, pad = 6;
-    const spanLon = maxLon - minLon, spanLat = maxLat - minLat;
-    const H = Math.round((W - pad * 2) * (spanLat / spanLon)) + pad * 2;
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    const X = (lon) => pad + ((lon - minLon) / spanLon) * (W - pad * 2);
-    const Y = (lat) => pad + ((maxLat - lat) / spanLat) * (H - pad * 2);
-
-    const geomToPath = (geom) => {
-      const ring = (r) => r.map(([lon, lat], i) => (i === 0 ? 'M' : 'L') + X(lon).toFixed(2) + ' ' + Y(lat).toFixed(2)).join(' ') + 'Z';
-      if (geom.type === 'Polygon') return geom.coordinates.map(ring).join(' ');
-      if (geom.type === 'MultiPolygon') return geom.coordinates.map((p) => p.map(ring).join(' ')).join(' ');
-      return '';
+    const walk = (c) => {
+      if (typeof c[0] === 'number') {
+        const [lon, lat] = c;
+        if (lon < minLon) minLon = lon; if (lon > maxLon) maxLon = lon;
+        if (lat < minLat) minLat = lat; if (lat > maxLat) maxLat = lat;
+      } else c.forEach(walk);
     };
+    m.features.forEach((f) => walk(f.geometry.coordinates));
 
-    const ufByCodigo = {};
-    Object.values(dados.estados).forEach((e) => { ufByCodigo[e.codigo] = e; });
+    const lonC = (minLon + maxLon) / 2, latC = (minLat + maxLat) / 2;
+    const kx = Math.cos((latC * Math.PI) / 180);
+    const spanLon = (maxLon - minLon) * kx, spanLat = maxLat - minLat;
+    const esc = 900 / Math.max(spanLon, spanLat);
+    const proj = (lon, lat) => [(lon - lonC) * kx * esc, (lat - latC) * esc];
 
-    mapa.features.forEach((f) => {
-      const cod = f.properties.codarea;
-      const e = ufByCodigo[cod];
-      if (!e) return;
-      const d = e.desemprego;
-      const b = bandDesemprego(d);
-      const fill = b < 0 ? '#E4E7EC' : BAND_COLORS[b];
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', geomToPath(f.geometry));
-      path.setAttribute('class', 'state');
-      path.setAttribute('fill', fill);
-      if (selecionado === e.uf) path.classList.add('sel');
-      path.addEventListener('click', () => toggleEstado(e.uf));
-      const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-      title.textContent = e.nome + ' — ' + (d === null ? 'sem dado' : fmt(d, 1) + '%');
-      path.appendChild(title);
-      svg.appendChild(path);
+    const byCod = {};
+    Object.values(dados.estados || {}).forEach((e) => { byCod[e.codigo] = e; });
+
+    const states = [];
+    m.features.forEach((f) => {
+      const e = byCod[f.properties.codarea];
+      const rings = [];
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+      polys.forEach((poly) => poly.forEach((ring) => {
+        if (ring.length < 4) return;
+        const open = ring.slice(0, -1).map(([lon, lat]) => proj(lon, lat));
+        const simp = simplificar(open, MAPA_EPS);
+        if (simp.length >= 3 && areaAnel(simp) >= MAPA_MIN_AREA) rings.push(simp);
+      }));
+      if (!rings.length) return;
+      states.push({
+        uf: e ? e.uf : '—', cod: f.properties.codarea, nome: e ? e.nome : '—',
+        valor: null, periodo: '', band: -1, fill: '#E4E7EC', h: 12, rings,
+      });
+    });
+    MAPA3D.states = states;
+  }
+
+  function renderMapa() {
+    if (!mapa || !dados) return;
+    if (MAPA3D.source !== mapa) {
+      MAPA3D.source = mapa;
+      construirMapa3D(mapa);
+    }
+
+    const byCod = {};
+    Object.values(dados.estados || {}).forEach((e) => { byCod[e.codigo] = e; });
+    const vals = MAPA3D.states
+      .map((s) => (byCod[s.cod] ? byCod[s.cod].desemprego : null))
+      .filter((v) => Number.isFinite(v));
+    const vmin = vals.length ? Math.min(...vals) : 0;
+    const vmax = vals.length ? Math.max(...vals) : 1;
+
+    MAPA3D.byUF = {};
+    MAPA3D.states.forEach((s) => {
+      const e = byCod[s.cod] || {};
+      s.uf = e.uf || s.uf;
+      s.nome = e.nome || s.nome;
+      s.valor = (e.desemprego === undefined || e.desemprego === null) ? null : e.desemprego;
+      s.periodo = e.desempregoPeriodo || '';
+      s.band = bandDesemprego(s.valor);
+      s.fill = s.band < 0 ? '#E4E7EC' : BAND_COLORS[s.band];
+      s.h = s.valor === null ? 12 : 12 + 80 * ((s.valor - vmin) / ((vmax - vmin) || 1));
+      MAPA3D.byUF[s.uf] = s;
     });
 
     // legenda
@@ -767,6 +849,267 @@
 
     $('state-banner').classList.toggle('hidden', !selecionado);
     if (selecionado) $('state-name').textContent = dados.estados[selecionado].nome + (selecionado === 'DF' ? ' (DF)' : '');
+
+    agendarMapa();
+  }
+
+  function agendarMapa() {
+    if (MAPA3D.raf) return;
+    MAPA3D.raf = requestAnimationFrame(() => {
+      MAPA3D.raf = 0;
+      desenharMapa3D();
+    });
+  }
+
+  function desenharMapa3D() {
+    const cv = $('mapa');
+    if (!cv) return;
+    const w = cv.clientWidth || 600, h = cv.clientHeight || 380;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const wpx = Math.round(w * dpr), hpx = Math.round(h * dpr);
+    if (cv.width !== wpx || cv.height !== hpx) { cv.width = wpx; cv.height = hpx; }
+
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const st = MAPA3D.states;
+    if (!st.length) return;
+
+    const { yaw, pitch } = MAPA3D.view;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const DIST = 2800;
+    const P = (x, y, z) => {
+      const xr = x * cy - y * sy;
+      const yr = x * sy + y * cy;
+      const yv = yr * cp + z * sp;
+      const zv = -yr * sp + z * cp;
+      const k = DIST / (DIST - zv);
+      return [xr * k, -yv * k, zv];
+    };
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    st.forEach((s) => {
+      const z = s.h + (MAPA3D.hover === s.uf ? 10 : 0) + (selecionado === s.uf ? 12 : 0);
+      s._z = z;
+      s._top = []; s._base = [];
+      let dsum = 0, dcount = 0;
+      s.rings.forEach((ring) => {
+        const tr = [], br = [];
+        for (let i = 0; i < ring.length; i++) {
+          const [x, y] = ring[i];
+          const t = P(x, y, z), b = P(x, y, 0);
+          tr.push(t); br.push(b);
+          if (t[0] < minX) minX = t[0];
+          if (t[0] > maxX) maxX = t[0];
+          if (t[1] < minY) minY = t[1];
+          if (t[1] > maxY) maxY = t[1];
+          if (b[1] > maxY) maxY = b[1];
+          dsum += t[2]; dcount++;
+        }
+        s._top.push(tr); s._base.push(br);
+      });
+      s._depth = dsum / (dcount || 1);
+    });
+
+    const pad = 16;
+    const spanX = Math.max(1, maxX - minX), spanY = Math.max(1, maxY - minY);
+    const sc = Math.min((w - pad * 2) / spanX, (h - pad * 2) / spanY);
+    const ox = w / 2 - ((minX + maxX) / 2) * sc;
+    const oy = h / 2 - ((minY + maxY) / 2) * sc;
+    const S = (p) => [p[0] * sc + ox, p[1] * sc + oy];
+
+    // sombra de contato no chão
+    ctx.save();
+    ctx.beginPath();
+    st.forEach((s) => s._base.forEach((ring) => {
+      for (let i = 0; i < ring.length; i++) {
+        const p = S(ring[i]);
+        if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+      }
+      ctx.closePath();
+    }));
+    ctx.fillStyle = 'rgba(15,23,42,.08)';
+    ctx.shadowColor = 'rgba(15,23,42,.16)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 11;
+    ctx.fill();
+    ctx.restore();
+
+    const order = st.slice().sort((a, b) => a._depth - b._depth);
+    const drawList = [];
+
+    for (const s of order) {
+      const sel = selecionado === s.uf;
+      const topFill = sel ? SELECTED : s.fill;
+      const rgb = hexRgb(topFill);
+
+      for (let ri = 0; ri < s.rings.length; ri++) {
+        const ring = s.rings[ri], tr = s._top[ri], br = s._base[ri];
+        const n = ring.length;
+
+        // paredes (extrusão)
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          const a = S(br[i]), b = S(br[j]), c = S(tr[j]), d = S(tr[i]);
+          const area = Math.abs((b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1]));
+          if (area < 0.35) continue;
+
+          let nx = ring[j][1] - ring[i][1];
+          let ny = -(ring[j][0] - ring[i][0]);
+          const nl = Math.hypot(nx, ny) || 1;
+          nx /= nl; ny /= nl;
+          const nxr = nx * cy - ny * sy;
+          const nyr = nx * sy + ny * cy;
+          if (nyr >= 0) continue; // parede voltada para trás (fica coberta pelo topo)
+          const diff = Math.max(0, nxr * (-0.42) + nyr * cp * 0.48 - nyr * sp * 0.77);
+          ctx.fillStyle = rgbCss(rgb, 0.52 + 0.48 * diff);
+          ctx.beginPath();
+          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+          ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = ctx.fillStyle;
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
+        }
+
+        // topo
+        const pts = tr.map(S);
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        ctx.closePath();
+        ctx.fillStyle = topFill;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.9)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        if (MAPA3D.hover === s.uf && !sel) {
+          ctx.fillStyle = 'rgba(255,255,255,.16)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(51,65,85,.9)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+        }
+      }
+
+      drawList.push({ uf: s.uf, polys: s._top.map((tr) => tr.map(S)) });
+    }
+
+    MAPA3D.drawList = drawList;
+  }
+
+  function pontoEmPoligono(x, y, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+      if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+
+  function hitTestMapa(ev) {
+    const cv = $('mapa');
+    if (!cv) return null;
+    const r = cv.getBoundingClientRect();
+    const x = ev.clientX - r.left, y = ev.clientY - r.top;
+    const list = MAPA3D.drawList;
+    for (let i = list.length - 1; i >= 0; i--) {
+      for (let p = 0; p < list[i].polys.length; p++) {
+        if (pontoEmPoligono(x, y, list[i].polys[p])) return list[i].uf;
+      }
+    }
+    return null;
+  }
+
+  function instalarMapa3D() {
+    if (MAPA3D.installed) return;
+    const cv = $('mapa');
+    if (!cv) return;
+    MAPA3D.installed = true;
+
+    const tip = $('map-tip');
+    const wrap = cv.parentElement;
+    let dragging = false, moved = 0, lastX = 0, lastY = 0;
+
+    const esconderTip = () => { if (tip) tip.style.display = 'none'; };
+
+    const mostrarTip = (ev, uf) => {
+      if (!tip || !wrap) return;
+      const s = MAPA3D.byUF[uf];
+      if (!s) return;
+      const wr = wrap.getBoundingClientRect();
+      const x = clamp(ev.clientX - wr.left, 92, wr.width - 92);
+      const y = ev.clientY - wr.top - 10;
+      tip.innerHTML = '<b>' + s.nome + '</b>' +
+        (s.valor === null
+          ? '<span class="s">sem dado</span>'
+          : '<span class="v">' + fmt(s.valor, 1) + '%</span>' +
+            '<div class="s">' + BAND_LABELS[s.band] + ' · ' + (s.periodo || '—') + '</div>');
+      const above = (ev.clientY - wr.top) > 72;
+      tip.style.transform = above ? 'translate(-50%,-100%)' : 'translate(-50%,0)';
+      tip.style.left = x + 'px';
+      tip.style.top = (above ? y : y + 26) + 'px';
+      tip.style.display = 'block';
+    };
+
+    cv.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      dragging = true; moved = 0;
+      lastX = ev.clientX; lastY = ev.clientY;
+      if (cv.setPointerCapture) { try { cv.setPointerCapture(ev.pointerId); } catch (e) {} }
+      cv.classList.add('grabbing');
+      esconderTip();
+    });
+
+    cv.addEventListener('pointermove', (ev) => {
+      if (dragging) {
+        const dx = ev.clientX - lastX, dy = ev.clientY - lastY;
+        lastX = ev.clientX; lastY = ev.clientY;
+        moved += Math.abs(dx) + Math.abs(dy);
+        MAPA3D.view.yaw = clamp(MAPA3D.view.yaw + dx * 0.006, -1.15, 1.15);
+        MAPA3D.view.pitch = clamp(MAPA3D.view.pitch - dy * 0.005, 0.45, 1.32);
+        agendarMapa();
+        return;
+      }
+      const uf = hitTestMapa(ev);
+      if (uf !== MAPA3D.hover) { MAPA3D.hover = uf; agendarMapa(); }
+      if (uf) mostrarTip(ev, uf); else esconderTip();
+    });
+
+    cv.addEventListener('pointerup', (ev) => {
+      if (!dragging) return;
+      dragging = false;
+      cv.classList.remove('grabbing');
+      if (moved < 6) {
+        const uf = hitTestMapa(ev);
+        if (uf) toggleEstado(uf);
+      }
+    });
+
+    cv.addEventListener('pointercancel', () => {
+      dragging = false;
+      cv.classList.remove('grabbing');
+    });
+
+    cv.addEventListener('pointerleave', () => {
+      if (MAPA3D.hover) { MAPA3D.hover = null; agendarMapa(); }
+      esconderTip();
+    });
+
+    const reset = $('map-reset');
+    if (reset) reset.addEventListener('click', () => {
+      MAPA3D.view.yaw = -0.14;
+      MAPA3D.view.pitch = 0.88;
+      agendarMapa();
+    });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => agendarMapa()).observe(cv);
+    } else {
+      window.addEventListener('resize', agendarMapa);
+    }
   }
 
   function toggleEstado(uf) {
@@ -994,6 +1337,7 @@
       if (!d || !m) throw new Error('dados embutidos ausentes — gere a página com node build-single.mjs');
       dados = d; mapa = m;
       renderAll();
+      instalarMapa3D();
       setupNav();
       $('btn-atualizar').addEventListener('click', () => atualizarAgora(false));
       $('btn-voltar').addEventListener('click', () => toggleEstado(null));
