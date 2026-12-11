@@ -2,9 +2,14 @@ name: Atualizar Painel Macro Brasil
 
 on:
   schedule:
-    # 09:30 e 15:00 em America/Sao_Paulo (UTC-3 o ano todo, sem horário de verão)
+    # Horário de Brasília (UTC-3 o ano todo): 09:30 e 15:00.
+    # Tentativas extras em 10:00, 10:30, 15:30 e 16:00.
     - cron: '30 12 * * 1-5'
+    - cron: '0 13 * * 1-5'
+    - cron: '30 13 * * 1-5'
     - cron: '0 18 * * 1-5'
+    - cron: '30 18 * * 1-5'
+    - cron: '0 19 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -22,15 +27,44 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Preparar Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: '22'
 
+      - name: Pular se já houve atualização recente
+        id: gate
+        run: |
+          pular=0
+          motivo=""
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && [ -f dados.json ]; then
+            info=$(node -e '
+              const d = require("./dados.json");
+              const t = Date.parse(d.atualizadoEm);
+              const horas = Number.isFinite(t) ? (Date.now() - t) / 3600000 : 99;
+              const erros = Array.isArray(d.erros) ? d.erros.length : 0;
+              console.log(horas.toFixed(2) + " " + erros);
+            ' || echo "99 1")
+            horas=$(echo "$info" | cut -d' ' -f1)
+            erros=$(echo "$info" | cut -d' ' -f2)
+            if [ "$erros" = "0" ] && awk "BEGIN{exit !($horas < 2.5)}"; then
+              pular=1
+              motivo="Última coleta há ${horas}h, sem falhas; intervalo mínimo de 2,5h."
+            fi
+          fi
+          echo "pular=$pular" >> "$GITHUB_OUTPUT"
+          echo "motivo=$motivo" >> "$GITHUB_OUTPUT"
+          if [ "$pular" = "1" ]; then echo "$motivo"; else echo "Coleta liberada."; fi
+
+      - name: Guardar dados atuais
+        if: steps.gate.outputs.pular != '1'
+        run: cp dados.json "$RUNNER_TEMP/dados.anterior.json"
+
       - name: Coletar dados oficiais
         id: coleta
+        if: steps.gate.outputs.pular != '1'
         run: |
           if node atualizar.mjs; then
             echo "falhou=0" >> "$GITHUB_OUTPUT"
@@ -39,10 +73,48 @@ jobs:
           fi
           test -f dados.json
 
-      - name: Gerar pagina autocontida
+      - name: Validar dados
+        id: validacao
+        if: steps.gate.outputs.pular != '1'
+        run: |
+          if node validar.mjs > validacao.log 2>&1; then
+            cat validacao.log
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+          else
+            cat validacao.log
+            echo "status=falhou" >> "$GITHUB_OUTPUT"
+            cp "$RUNNER_TEMP/dados.anterior.json" dados.json
+            {
+              echo "### Validação falhou — nada foi publicado"
+              echo
+              echo "Os dados coletados foram descartados; a página publicada segue com a última versão boa."
+              echo
+              echo '```'
+              cat validacao.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Rodar testes de validação
+        if: steps.validacao.outputs.status == 'ok'
+        run: node --test testes/validacao.test.mjs
+
+      - name: Gerar página autocontida
+        if: steps.validacao.outputs.status == 'ok'
         run: PAINEL_SRC=painel.src.html PAINEL_OUT=index.html node build-single.mjs
 
+      - name: Smoke test no Chrome
+        if: steps.validacao.outputs.status == 'ok'
+        run: |
+          if command -v google-chrome >/dev/null 2>&1 || command -v chromium >/dev/null 2>&1; then
+            PAINEL_HTML=index.html node testes/smoke.mjs
+          else
+            echo "Chrome indisponível no runner; smoke test ignorado."
+          fi
+
       - name: Publicar no GitHub Pages
+        if: steps.validacao.outputs.status == 'ok'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -58,8 +130,8 @@ jobs:
           git commit -m "$msg"
           git push
 
-      - name: Abrir ou atualizar aviso de falha
-        if: steps.coleta.outputs.falhou == '1'
+      - name: Abrir ou atualizar aviso de falha parcial
+        if: always() && steps.coleta.outputs.falhou == '1' && steps.validacao.outputs.status == 'ok'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -82,17 +154,100 @@ jobs:
           else
             gh issue create --title "Falha parcial na atualização automática" --body-file corpo.md
           fi
-          echo "### Falha parcial" >> "$GITHUB_STEP_SUMMARY"
-          cat atualizacao.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
 
-      - name: Encerrar aviso quando normalizar
-        if: steps.coleta.outputs.falhou == '0'
+      - name: Abrir aviso de falha na coleta
+        if: always() && steps.coleta.outcome == 'failure'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           NUM=$(gh issue list --state open --limit 50 --json number,title \
-            --jq '.[] | select(.title == "Falha parcial na atualização automática") | .number' | head -n1)
+            --jq '.[] | select(.title == "Falha na coleta automática") | .number' | head -n1)
+          {
+            echo "A coleta de $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M') não concluiu."
+            echo "Nada foi publicado; o link segue com a última versão boa."
+            echo
+            echo '```'
+            cat atualizacao.log 2>/dev/null || echo 'sem log'
+            echo '```'
+          } > corpo-coleta.md
           if [ -n "$NUM" ]; then
-            gh issue comment "$NUM" --body "Coleta normalizada em $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')."
-            gh issue close "$NUM"
+            gh issue comment "$NUM" --body-file corpo-coleta.md
+          else
+            gh issue create --title "Falha na coleta automática" --body-file corpo-coleta.md
           fi
+
+      - name: Abrir aviso de validação
+        if: always() && steps.validacao.outputs.status == 'falhou'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NUM=$(gh issue list --state open --limit 50 --json number,title \
+            --jq '.[] | select(.title == "Validação falhou na atualização automática") | .number' | head -n1)
+          {
+            echo "A validação de $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M') reprovou os dados coletados."
+            echo "Nada foi publicado; o link segue com a última versão boa."
+            echo
+            echo '```'
+            cat validacao.log 2>/dev/null || echo 'sem log de validação'
+            echo '```'
+          } > corpo-validacao.md
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body-file corpo-validacao.md
+          else
+            gh issue create --title "Validação falhou na atualização automática" --body-file corpo-validacao.md
+          fi
+
+      - name: Encerrar avisos quando normalizar
+        if: always() && steps.validacao.outputs.status == 'ok' && steps.coleta.outputs.falhou == '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for TITULO in "Falha parcial na atualização automática" "Validação falhou na atualização automática" "Falha na coleta automática"; do
+            NUM=$(gh issue list --state open --limit 50 --json number,title \
+              --jq ".[] | select(.title == \"$TITULO\") | .number" | head -n1)
+            if [ -n "$NUM" ]; then
+              gh issue comment "$NUM" --body "Coleta normalizada em $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')."
+              gh issue close "$NUM"
+            fi
+          done
+
+      - name: Resumo da execução
+        if: always()
+        run: |
+          {
+            echo "## Painel Macro Brasil — $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
+            echo
+            if [ "${{ steps.gate.outputs.pular }}" = "1" ]; then
+              echo "⏭️ Coleta ignorada: ${{ steps.gate.outputs.motivo }}"
+            elif [ "${{ steps.validacao.outputs.status }}" = "falhou" ]; then
+              echo "❌ Validação falhou. Dados descartados; nada foi publicado."
+            else
+              node - <<'NODE'
+              const d = require('./dados.json');
+              const erros = d.erros || [];
+              const falhas = new Set(erros.map((e) => String(e).split(':')[0].trim()));
+              const grupos = {
+                pib: ['pib'], ibcbr: ['ibcbr'],
+                desemprego: ['desemprego', 'desempregoEstados'],
+                ipca: ['ipca', 'ipcaAreas'],
+                selic: ['selic'], dolar: ['dolar'],
+                primario: ['primario'], divida: ['divida'],
+                transCorrentes: ['transCorrentes'], reservas: ['reservas'],
+                pibEstadual: ['pibEstadual'],
+              };
+              console.log('Atualizado em **' + (d.atualizadoEmDisplay || d.atualizadoEm) + '**.');
+              console.log('');
+              console.log('| Fonte | Situação |');
+              console.log('| --- | --- |');
+              for (const [k, f] of Object.entries(d.fontes || {})) {
+                const chaves = grupos[k] || [k];
+                const falhou = chaves.some((c) => falhas.has(c));
+                console.log('| ' + f.nome + ' — ' + f.tabela + ' | ' + (falhou ? '⚠️ falha (último dado bom)' : '✅ ok') + ' |');
+              }
+              if (erros.length) {
+                console.log('');
+                console.log('Falhas: ' + erros.length + '.');
+              }
+              NODE
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

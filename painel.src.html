@@ -4,6 +4,26 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Painel Macro Brasil</title>
+<meta name="description" content="Painel interativo de conjuntura macroeconômica do Brasil: PIB, desemprego, inflação, Selic, câmbio, fiscal e setor externo, com dados oficiais do IBGE e do Banco Central." />
+<meta name="theme-color" content="#F4F5F7" />
+<meta name="application-name" content="Painel Macro Brasil" />
+<meta name="apple-mobile-web-app-title" content="Painel Macro" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:site_name" content="Painel Macro Brasil" />
+<meta property="og:title" content="Painel Macro Brasil" />
+<meta property="og:description" content="Conjuntura brasileira em uma página: atividade, trabalho, inflação, juros, câmbio, fiscal e setor externo. Dados oficiais do IBGE e do Banco Central." />
+<meta property="og:url" content="https://lloupp.github.io/painel-macro-brasil/" />
+<meta property="og:image" content="https://lloupp.github.io/painel-macro-brasil/preview.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Painel Macro Brasil — mapa 3D do desemprego por estado" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Painel Macro Brasil" />
+<meta name="twitter:description" content="Conjuntura brasileira em uma página, com dados oficiais do IBGE e do Banco Central." />
+<meta name="twitter:image" content="https://lloupp.github.io/painel-macro-brasil/preview.png" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%232F5FD0%27%2F%3E%3Ctext%20x%3D%2730%27%20y%3D%2746%27%20font-family%3D%27Arial%2CHelvetica%2Csans-serif%27%20font-size%3D%2738%27%20font-weight%3D%27700%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%3EP%3C%2Ftext%3E%3Ccircle%20cx%3D%2748%27%20cy%3D%2744%27%20r%3D%275%27%20fill%3D%27%23F08A3C%27%2F%3E%3C%2Fsvg%3E" />
 <!-- FONTS:EMBED -->
 <style>
   :root {
@@ -112,6 +132,9 @@
   @media (max-width: 560px) {
     .grid.cards { grid-template-columns: repeat(2, 1fr); }
   }
+  @media (max-width: 430px) {
+    .grid.cards { grid-template-columns: 1fr; }
+  }
 
   .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
   .card .c-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
@@ -138,6 +161,7 @@
     background: radial-gradient(130% 100% at 50% 0%, #E9EFFA 0%, #F5F8FD 52%, #FFFFFF 100%); }
   canvas.map3d { display: block; width: 100%; height: 380px; touch-action: none; cursor: grab; }
   canvas.map3d.grabbing { cursor: grabbing; }
+  canvas.map3d.flat { cursor: pointer; }
   .map-reset { position: absolute; top: 9px; right: 9px; width: 28px; height: 28px; padding: 0;
     display: flex; align-items: center; justify-content: center; border: 1px solid var(--border);
     border-radius: 8px; background: rgba(255,255,255,.86); color: var(--muted); font-size: 15px; cursor: pointer; }
@@ -203,9 +227,80 @@
   .state-banner { background: var(--orange-soft); border: 1px solid var(--selected); color: #8a4a15; border-radius: var(--radius); padding: 12px 16px; margin-bottom: 14px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .state-banner b { font-family: 'Space Grotesk'; }
   .hidden { display: none !important; }
+
+  /* estados de atualização */
+  .meta-line .dot.warn { background: #D99A1B; }
+  .pill.warn { background: #FDF3E0; color: #8A5B0B; }
+
+  /* acessibilidade */
+  .skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; background: #1A1D24; color: #fff;
+    padding: 8px 14px; border-radius: 8px; text-decoration: none; font-size: 13px; font-weight: 600; transition: top .15s; }
+  .skip-link:focus { top: 10px; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  canvas.map3d:focus-visible { outline-offset: -2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  section { scroll-margin-top: 64px; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  }
+
+  /* destaques */
+  .destaques { margin-top: 14px; }
+  .destaques .d-title { font-family: 'Space Grotesk'; font-size: 15px; font-weight: 700; }
+  .destaques .d-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .destaques ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; }
+  .destaques li { font-size: 13px; line-height: 1.4; padding-left: 16px; position: relative; }
+  .destaques li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 5px; height: 5px; border-radius: 50%; background: var(--blue); }
+  .destaques .d-foot { font-size: 11px; color: var(--muted); margin-top: 9px; }
+  .delta-bad { color: var(--bad); font-weight: 700; }
+  .delta-good { color: var(--good); font-weight: 700; }
+  .delta-flat { color: var(--muted); font-weight: 600; }
+
+  /* ações do mapa */
+  .map-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .map-actions .spacer { flex: 1 1 auto; }
+  .btn.mini { font-size: 11.5px; padding: 5px 9px; border-radius: 7px; }
+  .btn.mini[aria-pressed="true"] { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+
+  /* legenda clicável */
+  .legend .lg { font-family: inherit; border: 1px solid transparent; background: transparent; padding: 3px 7px; border-radius: 999px; cursor: pointer; }
+  .legend .lg:hover { background: #eef1f6; }
+  .legend .lg[aria-pressed="true"] { background: #fff; border-color: var(--blue); color: var(--text); box-shadow: var(--shadow); }
+  .legend .lg-n { color: #9aa1ac; font-size: 10.5px; }
+
+  /* tabela completa */
+  details.table-all { margin-top: 16px; }
+  details.table-all > summary { cursor: pointer; font-family: 'Space Grotesk'; font-weight: 700; font-size: 14.5px;
+    list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  details.table-all > summary::-webkit-details-marker { display: none; }
+  details.table-all > summary::after { content: '＋'; color: var(--muted); font-weight: 400; }
+  details.table-all[open] > summary::after { content: '−'; }
+  .table-all-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 8px; }
+  .table-all-tools input { flex: 1 1 220px; max-width: 320px; font-family: inherit; font-size: 13px; padding: 8px 10px;
+    border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
+  .table-all-tools .hint-sort { font-size: 11.5px; color: var(--muted); }
+  .th-sort { font: inherit; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted);
+    background: none; border: 0; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .th-sort:hover { color: var(--text); }
+  .th-sort .arrow { font-size: 9px; }
+  .uf-link { font: inherit; font-size: 13px; color: var(--text); background: none; border: 0; padding: 0;
+    cursor: pointer; text-align: left; border-bottom: 1px dotted #c7cdd6; }
+  .uf-link:hover { color: var(--blue); border-bottom-color: var(--blue); }
+  #tabela-estados tbody tr:hover { background: #f8f9fb; }
+
+  /* glossário */
+  details.glossario { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 14px; }
+  details.glossario summary { cursor: pointer; font-family: 'Space Grotesk'; font-weight: 700; font-size: 14px; }
+  details.glossario dl { margin: 12px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px 22px; font-size: 12.5px; color: var(--muted); }
+  details.glossario dt { color: var(--text); font-weight: 600; }
+  details.glossario dd { margin: 1px 0 0; }
 </style>
 </head>
 <body>
+
+<a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
 
 <header class="top">
   <div class="wrap">
@@ -219,6 +314,7 @@
         <div class="meta-line">
           <span><span class="dot" id="status-dot"></span>Atualizado em <strong id="atualizado-em">—</strong></span>
           <span class="pill" id="erros-pill" style="display:none"></span>
+          <span class="pill warn" id="stale-pill" style="display:none">atualização pendente</span>
           <span>Fontes: IBGE · Banco Central</span>
         </div>
         <button class="btn" id="btn-atualizar" title="Buscar os dados mais recentes nas APIs (não altera o link publicado)">
@@ -256,7 +352,7 @@
   </div>
 </nav>
 
-<main class="wrap">
+<main class="wrap" id="conteudo" tabindex="-1">
 
   <section id="visao-geral">
     <div class="state-banner hidden" id="state-banner">
@@ -266,18 +362,25 @@
     <div class="grid two">
       <div>
         <div class="grid cards" id="cards"></div>
+        <div class="card destaques" id="destaques"></div>
       </div>
       <div class="card map-wrap">
         <div class="c-label">Desemprego por estado — último trimestre</div>
         <div class="card-body">
           <div class="map3d-wrap">
-            <canvas class="map3d" id="mapa" width="600" height="380" role="img" aria-label="Mapa 3D do Brasil por taxa de desemprego. Arraste para girar e clique em um estado."></canvas>
+            <canvas class="map3d" id="mapa" width="600" height="380" tabindex="0" role="img" aria-describedby="map-hint" aria-label="Mapa 3D do Brasil por taxa de desemprego. Arraste para girar e clique em um estado."></canvas>
             <button class="map-reset" id="map-reset" type="button" title="Redefinir vista" aria-label="Redefinir vista">⟲</button>
-            <div class="map-hint">Arraste para girar · clique num estado · altura = taxa</div>
+            <div class="map-hint" id="map-hint">Arraste para girar · clique num estado · altura = taxa</div>
             <div class="map-tip" id="map-tip"></div>
           </div>
-          <div class="legend" id="map-legend"></div>
+          <div class="legend" id="map-legend" role="group" aria-label="Faixas de desemprego — clique para destacar"></div>
           <select class="select-state" id="select-state" aria-label="Escolher estado"></select>
+          <div class="map-actions">
+            <button class="btn mini" id="map-mode" type="button" aria-pressed="false" title="Alternar entre mapa 2D e 3D">2D</button>
+            <button class="btn mini" id="map-png" type="button">Baixar mapa (PNG)</button>
+            <button class="btn mini" id="map-csv" type="button">Baixar dados (CSV)</button>
+          </div>
+          <div class="sr-only" id="live" aria-live="polite"></div>
         </div>
       </div>
     </div>
@@ -304,6 +407,14 @@
         </div>
       </div>
     </div>
+    <details class="card table-all" id="todos-estados">
+      <summary>Todos os estados — buscar e ordenar</summary>
+      <div class="table-all-tools">
+        <input type="search" id="busca-estado" placeholder="Buscar estado ou UF…" aria-label="Buscar estado ou UF" autocomplete="off" />
+        <span class="hint-sort">Clique nos títulos para ordenar; clique no nome para abrir o estado.</span>
+      </div>
+      <table class="rank" id="tabela-estados"></table>
+    </details>
   </section>
 
   <section id="inflacao">
@@ -355,7 +466,22 @@
     <h3>Fontes dos dados</h3>
     <ul id="fontes-list"></ul>
     <p id="coleta-footer" style="font-size:12px;color:var(--muted);margin-top:14px">Dados coletados em —.</p>
-    <p style="font-size:12px;color:var(--muted);margin-top:6px">Página autocontida: os dados ficam embutidos e não são buscados ao abrir. A atualização automática roda em dias úteis às 9h30 e 15h (horário de Brasília) e republica esta mesma página. O IBGE não divulga IPCA para todos os estados.</p>
+    <p style="font-size:12px;color:var(--muted);margin-top:6px">Página autocontida: os dados ficam embutidos e não são buscados ao abrir. A atualização automática roda em dias úteis às 9h30 e 15h (horário de Brasília), com tentativas extras de recuperação, e republica esta mesma página. O IBGE não divulga IPCA para todos os estados.</p>
+    <details class="glossario">
+      <summary>Glossário de termos</summary>
+      <dl>
+        <div><dt>PIB</dt><dd>Produto Interno Bruto: soma dos bens e serviços finais. A variação t/t−1 compara trimestres consecutivos com ajuste sazonal.</dd></div>
+        <div><dt>IBC-Br</dt><dd>Índice de atividade do Banco Central, usado como proxy mensal do PIB.</dd></div>
+        <div><dt>PNAD Contínua</dt><dd>Pesquisa domiciliar do IBGE. A taxa de desocupação mede a proporção de pessoas que procuram emprego.</dd></div>
+        <div><dt>IPCA</dt><dd>Índice oficial de inflação. O painel mostra o acumulado em 12 meses; a meta é 3,0%, com intervalo de 1,5% a 4,5%.</dd></div>
+        <div><dt>Selic</dt><dd>Taxa básica de juros da economia, definida pelo Copom.</dd></div>
+        <div><dt>PTAX</dt><dd>Cotação de referência do dólar calculada pelo Banco Central.</dd></div>
+        <div><dt>Resultado primário</dt><dd>Receitas menos despesas, sem juros. No painel, valor positivo significa déficit.</dd></div>
+        <div><dt>Dívida bruta</dt><dd>Dívida do governo geral como proporção do PIB.</dd></div>
+        <div><dt>Transações correntes</dt><dd>Saldo de bens, serviços e rendas com o exterior, em % do PIB.</dd></div>
+        <div><dt>Reservas internacionais</dt><dd>Ativos em moeda estrangeira mantidos pelo Banco Central.</dd></div>
+      </dl>
+    </details>
   </div>
 </footer>
 
@@ -370,9 +496,35 @@
   const BAND_COLORS = ['#E8EFFB', '#C4D6F2', '#93B1E3', '#5F88D1', '#2F5FD0'];
   const BAND_LABELS = ['até 3,0%', '3,1 a 4,5%', '4,6 a 5,5%', '5,6 a 6,9%', '7,0% ou mais'];
 
+  const UFS = ['AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT',
+    'PA', 'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO'];
+  const REGIOES = {
+    N: ['AC', 'AM', 'AP', 'PA', 'RO', 'RR', 'TO'],
+    NE: ['AL', 'BA', 'CE', 'MA', 'PB', 'PE', 'PI', 'RN', 'SE'],
+    CO: ['DF', 'GO', 'MS', 'MT'],
+    SE: ['ES', 'MG', 'RJ', 'SP'],
+    S: ['PR', 'RS', 'SC'],
+  };
+  const REGIAO_NOME = { N: 'Norte', NE: 'Nordeste', CO: 'Centro-Oeste', SE: 'Sudeste', S: 'Sul' };
+  const FONTES_URL = {
+    pib: 'https://sidra.ibge.gov.br/tabela/5932',
+    ibcbr: 'https://www3.bcb.gov.br/sgspub/localizarseries/localizarSeries.do?method=prepararTelaLocalizarSeries',
+    desemprego: 'https://sidra.ibge.gov.br/tabela/6381',
+    ipca: 'https://sidra.ibge.gov.br/tabela/1737',
+    selic: 'https://www.bcb.gov.br/controleinflacao/historicotaxasjuros',
+    dolar: 'https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes',
+    primario: 'https://www.bcb.gov.br/estabilidadefinanceira/resultadoprimario',
+    divida: 'https://www.bcb.gov.br/estabilidadefinanceira/dividabruta',
+    transCorrentes: 'https://www.bcb.gov.br/estatisticas',
+    reservas: 'https://www.bcb.gov.br/estatisticas',
+    pibEstadual: 'https://sidra.ibge.gov.br/tabela/5938',
+  };
+  const TABELA_ESTADOS = { q: '', sort: 'nome', dir: 1 };
+
   let dados = null;
   let mapa = null;
   let selecionado = null; // null = Brasil, ou sigla UF
+  let temaAtual = 'visao-geral';
 
   const $ = (id) => document.getElementById(id);
 
@@ -408,6 +560,60 @@
     if (v <= 5.5) return 2;
     if (v <= 6.9) return 3;
     return 4;
+  }
+
+  // região, médias e variações
+  function ufRegiao(uf) {
+    for (const r of Object.keys(REGIOES)) if (REGIOES[r].indexOf(uf) >= 0) return r;
+    return null;
+  }
+  function mediaRegiao(reg) {
+    if (!reg || !dados || !dados.estados) return null;
+    const vals = (REGIOES[reg] || [])
+      .map((uf) => dados.estados[uf] && dados.estados[uf].desemprego)
+      .filter((v) => Number.isFinite(v));
+    if (!vals.length) return null;
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  }
+  function serieDelta(serie) {
+    if (!Array.isArray(serie) || serie.length < 2) return null;
+    const a = serie[serie.length - 2], b = serie[serie.length - 1];
+    if (!a || !b || !Number.isFinite(a.valor) || !Number.isFinite(b.valor)) return null;
+    return { atual: b.valor, anterior: a.valor, delta: b.valor - a.valor, labelAtual: b.label || '', labelAnterior: a.label || '' };
+  }
+  function classeDelta(delta, altoRuim) {
+    if (!Number.isFinite(delta) || Math.abs(delta) < 0.005) return 'delta-flat';
+    return (altoRuim ? delta > 0 : delta < 0) ? 'delta-bad' : 'delta-good';
+  }
+  function sinalPp(delta, dec) {
+    if (!Number.isFinite(delta)) return '—';
+    return (delta > 0 ? '+' : '') + fmt(delta, dec === undefined ? 1 : dec) + ' p.p.';
+  }
+  function anunciar(msg) {
+    const el = $('live');
+    if (el) el.textContent = msg;
+  }
+
+  // defasagem: compara com a última rodada prevista (dias úteis, 9h30/15h BRT)
+  function horarioEsperado(nowMs) {
+    const slots = [];
+    for (let i = 0; i < 10; i++) {
+      const d = new Date(nowMs - i * 86400000);
+      const dow = d.getUTCDay();
+      if (dow === 0 || dow === 6) continue;
+      slots.push(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 18, 0));
+      slots.push(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12, 30));
+    }
+    const valid = slots.filter((t) => t <= nowMs);
+    return valid.length ? Math.max.apply(null, valid) : null;
+  }
+  function estaDefasado() {
+    if (!dados || !dados.atualizadoEm) return false;
+    const t = Date.parse(dados.atualizadoEm);
+    if (!Number.isFinite(t)) return false;
+    const esperado = horarioEsperado(Date.now());
+    if (esperado === null) return false;
+    return t < esperado - 60 * 60 * 1000;
   }
 
   // último valor/registro de uma série
@@ -616,14 +822,26 @@
   // ---------------- renderização ----------------
   function renderHeader() {
     $('atualizado-em').textContent = dados.atualizadoEmDisplay || '—';
+    const dt = Date.parse(dados.atualizadoEm);
+    if (Number.isFinite(dt)) {
+      $('atualizado-em').title = new Date(dt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' (Brasília)';
+    }
     const pill = $('erros-pill');
+    const stale = estaDefasado();
+    const stalePill = $('stale-pill');
     if (dados.erros && dados.erros.length) {
       pill.style.display = '';
       pill.textContent = dados.erros.length + ' fonte(s) com falha';
       $('status-dot').className = 'dot err';
     } else {
       pill.style.display = 'none';
-      $('status-dot').className = 'dot';
+      $('status-dot').className = stale ? 'dot warn' : 'dot';
+    }
+    if (stalePill) stalePill.style.display = stale ? '' : 'none';
+    if (stale) {
+      $('status-dot').title = 'A coleta automática ainda não rodou no horário previsto.';
+    } else {
+      $('status-dot').removeAttribute('title');
     }
   }
 
@@ -681,6 +899,16 @@
       const diff = (e.desemprego !== null && desBr !== null) ? e.desemprego - desBr : null;
       const ipcaArea = e.ipcaArea;
       const ipcaBr = (dados.cards.ipca || {}).valor;
+      const reg = ufRegiao(uf);
+      const mediaReg = mediaRegiao(reg);
+      const varTri = serieDelta(e.desempregoSerie);
+      const partesDes = [];
+      if (diff !== null) partesDes.push((diff > 0 ? '+' : '') + fmt(diff, 1) + ' p.p. vs Brasil');
+      if (mediaReg !== null && reg) partesDes.push(REGIAO_NOME[reg] + ' ' + fmt(mediaReg, 1) + '%');
+      if (varTri) {
+        if (Math.abs(varTri.delta) < 0.05) partesDes.push('estável no trimestre');
+        else partesDes.push('vs trimestre anterior ' + sinalPp(varTri.delta));
+      }
 
       let cardIPCA, cardPIB;
       if (ipcaArea && dados.ipcaAreas && dados.ipcaAreas[ipcaArea]) {
@@ -706,7 +934,7 @@
       el.innerHTML =
         cardHTML('Desemprego — ' + (e.nome || uf),
           fmt(e.desemprego, 1) + '<small>%</small>',
-          (diff !== null ? (diff > 0 ? '+' : '') + fmt(diff, 1) + ' p.p. vs Brasil' : ''),
+          partesDes.join(' · '),
           e.desempregoPeriodo || '—', src('desemprego')) +
         cardIPCA +
         cardPIB +
@@ -716,10 +944,103 @@
     }
   }
 
+  // ---------------- destaques ----------------
+  function renderDestaques() {
+    const el = $('destaques');
+    if (!el || !dados) return;
+    const b = dados.brasil || {};
+    const c = dados.cards || {};
+    const lista = [];
+    const item = (html) => lista.push('<li>' + html + '</li>');
+    let titulo = 'O que mudou no último dado';
+    let sub = 'Comparação com o período anterior de cada série.';
+
+    if (selecionado && dados.estados[selecionado]) {
+      const e = dados.estados[selecionado];
+      titulo = 'Destaques — ' + e.nome;
+      sub = 'Comparação com o período anterior, o Brasil e a região.';
+
+      const dd = serieDelta(e.desempregoSerie);
+      if (dd) {
+        const estavel = Math.abs(dd.delta) < 0.05;
+        item('Desemprego em <b>' + fmt(dd.atual, 1) + '%</b> (' + (dd.labelAtual || e.desempregoPeriodo || 'último período') + '): ' +
+          '<span class="' + classeDelta(dd.delta, true) + '">' + (estavel ? 'estável' : sinalPp(dd.delta)) + '</span>' +
+          (estavel ? '' : ' vs ' + (dd.labelAnterior || 'período anterior')) + '.');
+      }
+      const ordenado = Object.values(dados.estados)
+        .filter((x) => Number.isFinite(x.desemprego))
+        .sort((a, x) => x.desemprego - a.desemprego);
+      const pos = ordenado.findIndex((x) => x.uf === selecionado) + 1;
+      if (pos) item('<b>' + pos + 'º de ' + ordenado.length + '</b> UFs por taxa de desemprego (' + fmt(e.desemprego, 1) + '%).');
+
+      const reg = ufRegiao(selecionado);
+      const media = mediaRegiao(reg);
+      if (media !== null && Number.isFinite(e.desemprego)) {
+        const dreg = e.desemprego - media;
+        const naMedia = Math.abs(dreg) < 0.05;
+        item('Região ' + REGIAO_NOME[reg] + ': média de <b>' + fmt(media, 1) + '%</b>. Estado ' +
+          (naMedia ? 'na média.' : '<span class="' + classeDelta(dreg, true) + '">' + sinalPp(dreg) + '</span>'));
+      }
+
+      const area = e.ipcaArea && dados.ipcaAreas && dados.ipcaAreas[e.ipcaArea];
+      const di = serieDelta(area);
+      if (di) {
+        item('IPCA em 12 meses da área de ' + e.ipcaArea + ': <b>' + fmt(di.atual, 2) + '%</b> (' +
+          '<span class="' + classeDelta(di.delta, true) + '">' + sinalPp(di.delta, 2) + '</span> vs mês anterior).');
+      } else {
+        item('IPCA: o IBGE não mede o índice neste estado; o painel usa o valor nacional (' + fmt((c.ipca || {}).valor, 2) + '%).');
+      }
+
+      const share = (e.pib && b.pibTotal) ? (e.pib / b.pibTotal) * 100 : null;
+      if (share !== null) {
+        item('PIB estadual de <b>' + fmtPIB(e.pib) + '</b>, ' + fmt(share, 1) + '% do PIB do Brasil (' + (e.pibAno || '—') + ').');
+      }
+      const br = b.desempregoTrimestral ? b.desempregoTrimestral.valor : null;
+      if (br !== null) item('Brasil: desemprego de <b>' + fmt(br, 1) + '%</b> no último trimestre.');
+    } else {
+      const dd = serieDelta(dados.series && dados.series.desemprego);
+      if (dd) {
+        const estavel = Math.abs(dd.delta) < 0.05;
+        item('Desemprego em <b>' + fmt(dd.atual, 1) + '%</b> (' + (dd.labelAtual || '—') + '): ' +
+          '<span class="' + classeDelta(dd.delta, true) + '">' + (estavel ? 'estável' : sinalPp(dd.delta)) + '</span>' +
+          (estavel ? '' : ' vs ' + (dd.labelAnterior || 'leitura anterior')) + '.');
+      }
+      const di = serieDelta(dados.series && dados.series.ipca);
+      if (di) {
+        item('IPCA em 12 meses em <b>' + fmt(di.atual, 2) + '%</b> (' + (di.labelAtual || '—') + '): ' +
+          '<span class="' + classeDelta(di.delta, true) + '">' + sinalPp(di.delta, 2) + '</span> vs ' + (di.labelAnterior || 'mês anterior') + '.');
+      }
+      const ds = serieDelta(dados.series && dados.series.selic);
+      if (ds) {
+        const estavel = Math.abs(ds.delta) < 0.005;
+        item('Selic em <b>' + fmt(ds.atual, 2) + '% a.a.</b>: ' +
+          (estavel ? 'estável.' : '<span class="' + classeDelta(ds.delta, true) + '">' + sinalPp(ds.delta, 2) + '</span>'));
+      }
+      const mov = Object.values(dados.estados).map((e) => {
+        const d = serieDelta(e.desempregoSerie);
+        return (d && Math.abs(d.delta) >= 0.05) ? { uf: e.uf, nome: e.nome, delta: d.delta } : null;
+      }).filter(Boolean);
+      const altas = mov.slice().sort((a, x) => x.delta - a.delta).filter((m) => m.delta > 0).slice(0, 3);
+      const quedas = mov.slice().sort((a, x) => a.delta - x.delta).filter((m) => m.delta < 0).slice(0, 3);
+      if (altas.length) {
+        item('Maiores altas no trimestre: ' + altas.map((m) => m.uf + ' <span class="delta-bad">' + sinalPp(m.delta) + '</span>').join(', '));
+      }
+      if (quedas.length) {
+        item('Maiores quedas no trimestre: ' + quedas.map((m) => m.uf + ' <span class="delta-good">' + sinalPp(m.delta) + '</span>').join(', '));
+      }
+      if (!altas.length && !quedas.length) item('Nenhuma UF variou mais de 0,1 p.p. no trimestre.');
+    }
+
+    el.innerHTML = '<div class="d-title">' + titulo + '</div><div class="d-sub">' + sub + '</div>' +
+      '<ul>' + lista.join('') + '</ul>' +
+      '<div class="d-foot">Fontes: IBGE e Banco Central · última coleta em ' + (dados.atualizadoEmDisplay || '—') + '.</div>';
+  }
+
   // ---------------- mapa 3D ----------------
   const MAPA3D = {
     source: null, states: [], drawList: [], byUF: {},
-    hover: null, view: { yaw: -0.14, pitch: 0.88 }, raf: 0, installed: false,
+    hover: null, view: { yaw: -0.14, pitch: 0.88 }, flat: false, filtroBand: null,
+    raf: 0, installed: false,
   };
   const MAPA_EPS = 1.6;      // simplificação dos contornos (unidades do modelo)
   const MAPA_MIN_AREA = 16;  // ignora ilhotas minúsculas
@@ -835,10 +1156,23 @@
       MAPA3D.byUF[s.uf] = s;
     });
 
-    // legenda
+    // legenda (clicável: destaca uma faixa)
     const lg = $('map-legend');
+    const counts = [0, 0, 0, 0, 0];
+    MAPA3D.states.forEach((s) => { if (s.valor !== null && s.band >= 0) counts[s.band]++; });
     lg.innerHTML = BAND_LABELS.map((l, i) =>
-      '<span class="lg"><span class="sw" style="background:' + BAND_COLORS[i] + '"></span>' + l + '</span>').join('');
+      '<button type="button" class="lg" data-band="' + i + '" aria-pressed="' + (MAPA3D.filtroBand === i) + '" title="Destacar estados nesta faixa">' +
+      '<span class="sw" style="background:' + BAND_COLORS[i] + '"></span>' + l +
+      ' <span class="lg-n">(' + counts[i] + ')</span></button>').join('');
+    lg.querySelectorAll('button').forEach((btn) => {
+      btn.onclick = () => {
+        const i = Number(btn.dataset.band);
+        MAPA3D.filtroBand = (MAPA3D.filtroBand === i) ? null : i;
+        if (MAPA3D.filtroBand === null) anunciar('Filtro de faixa removido.');
+        else anunciar('Destacando ' + counts[i] + ' estados na faixa ' + BAND_LABELS[i] + '.');
+        renderMapa();
+      };
+    });
 
     // select
     const sel = $('select-state');
@@ -876,7 +1210,9 @@
     const st = MAPA3D.states;
     if (!st.length) return;
 
-    const { yaw, pitch } = MAPA3D.view;
+    const flat = !!MAPA3D.flat;
+    const yaw = flat ? 0 : MAPA3D.view.yaw;
+    const pitch = flat ? 0 : MAPA3D.view.pitch;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const DIST = 2800;
     const P = (x, y, z) => {
@@ -890,7 +1226,7 @@
 
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     st.forEach((s) => {
-      const z = s.h + (MAPA3D.hover === s.uf ? 10 : 0) + (selecionado === s.uf ? 12 : 0);
+      const z = flat ? 0 : s.h + (MAPA3D.hover === s.uf ? 10 : 0) + (selecionado === s.uf ? 12 : 0);
       s._z = z;
       s._top = []; s._base = [];
       let dsum = 0, dcount = 0;
@@ -920,28 +1256,31 @@
     const S = (p) => [p[0] * sc + ox, p[1] * sc + oy];
 
     // sombra de contato no chão
-    ctx.save();
-    ctx.beginPath();
-    st.forEach((s) => s._base.forEach((ring) => {
-      for (let i = 0; i < ring.length; i++) {
-        const p = S(ring[i]);
-        if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
-      }
-      ctx.closePath();
-    }));
-    ctx.fillStyle = 'rgba(15,23,42,.08)';
-    ctx.shadowColor = 'rgba(15,23,42,.16)';
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 11;
-    ctx.fill();
-    ctx.restore();
+    if (!flat) {
+      ctx.save();
+      ctx.beginPath();
+      st.forEach((s) => s._base.forEach((ring) => {
+        for (let i = 0; i < ring.length; i++) {
+          const p = S(ring[i]);
+          if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+        }
+        ctx.closePath();
+      }));
+      ctx.fillStyle = 'rgba(15,23,42,.08)';
+      ctx.shadowColor = 'rgba(15,23,42,.16)';
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 11;
+      ctx.fill();
+      ctx.restore();
+    }
 
     const order = st.slice().sort((a, b) => a._depth - b._depth);
     const drawList = [];
 
     for (const s of order) {
       const sel = selecionado === s.uf;
-      const topFill = sel ? SELECTED : s.fill;
+      const apagado = MAPA3D.filtroBand !== null && s.band !== MAPA3D.filtroBand && !sel;
+      const topFill = sel ? SELECTED : (apagado ? '#E6E9EF' : s.fill);
       const rgb = hexRgb(topFill);
 
       for (let ri = 0; ri < s.rings.length; ri++) {
@@ -949,29 +1288,31 @@
         const n = ring.length;
 
         // paredes (extrusão)
-        for (let i = 0; i < n; i++) {
-          const j = (i + 1) % n;
-          const a = S(br[i]), b = S(br[j]), c = S(tr[j]), d = S(tr[i]);
-          const area = Math.abs((b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1]));
-          if (area < 0.35) continue;
+        if (!flat) {
+          for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n;
+            const a = S(br[i]), b = S(br[j]), c = S(tr[j]), d = S(tr[i]);
+            const area = Math.abs((b[0] - a[0]) * (d[1] - a[1]) - (d[0] - a[0]) * (b[1] - a[1]));
+            if (area < 0.35) continue;
 
-          let nx = ring[j][1] - ring[i][1];
-          let ny = -(ring[j][0] - ring[i][0]);
-          const nl = Math.hypot(nx, ny) || 1;
-          nx /= nl; ny /= nl;
-          const nxr = nx * cy - ny * sy;
-          const nyr = nx * sy + ny * cy;
-          if (nyr >= 0) continue; // parede voltada para trás (fica coberta pelo topo)
-          const diff = Math.max(0, nxr * (-0.42) + nyr * cp * 0.48 - nyr * sp * 0.77);
-          ctx.fillStyle = rgbCss(rgb, 0.52 + 0.48 * diff);
-          ctx.beginPath();
-          ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
-          ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]);
-          ctx.closePath();
-          ctx.fill();
-          ctx.strokeStyle = ctx.fillStyle;
-          ctx.lineWidth = 0.5;
-          ctx.stroke();
+            let nx = ring[j][1] - ring[i][1];
+            let ny = -(ring[j][0] - ring[i][0]);
+            const nl = Math.hypot(nx, ny) || 1;
+            nx /= nl; ny /= nl;
+            const nxr = nx * cy - ny * sy;
+            const nyr = nx * sy + ny * cy;
+            if (nyr >= 0) continue; // parede voltada para trás (fica coberta pelo topo)
+            const diff = Math.max(0, nxr * (-0.42) + nyr * cp * 0.48 - nyr * sp * 0.77);
+            ctx.fillStyle = rgbCss(rgb, 0.52 + 0.48 * diff);
+            ctx.beginPath();
+            ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+            ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = ctx.fillStyle;
+            ctx.lineWidth = 0.5;
+            ctx.stroke();
+          }
         }
 
         // topo
@@ -1068,9 +1409,11 @@
         const dx = ev.clientX - lastX, dy = ev.clientY - lastY;
         lastX = ev.clientX; lastY = ev.clientY;
         moved += Math.abs(dx) + Math.abs(dy);
-        MAPA3D.view.yaw = clamp(MAPA3D.view.yaw + dx * 0.006, -1.15, 1.15);
-        MAPA3D.view.pitch = clamp(MAPA3D.view.pitch - dy * 0.005, 0.45, 1.32);
-        agendarMapa();
+        if (!MAPA3D.flat) {
+          MAPA3D.view.yaw = clamp(MAPA3D.view.yaw + dx * 0.006, -1.15, 1.15);
+          MAPA3D.view.pitch = clamp(MAPA3D.view.pitch - dy * 0.005, 0.45, 1.32);
+          agendarMapa();
+        }
         return;
       }
       const uf = hitTestMapa(ev);
@@ -1102,8 +1445,56 @@
     if (reset) reset.addEventListener('click', () => {
       MAPA3D.view.yaw = -0.14;
       MAPA3D.view.pitch = 0.88;
+      MAPA3D.flat = false;
+      MAPA3D.filtroBand = null;
+      atualizarBotaoModo();
+      renderMapa();
+      anunciar('Vista do mapa redefinida.');
+    });
+
+    function atualizarBotaoModo() {
+      const m = $('map-mode');
+      if (!m) return;
+      m.textContent = MAPA3D.flat ? '3D' : '2D';
+      m.setAttribute('aria-pressed', MAPA3D.flat ? 'true' : 'false');
+      m.title = MAPA3D.flat ? 'Voltar ao mapa 3D' : 'Ver mapa 2D (vista de cima)';
+      cv.classList.toggle('flat', MAPA3D.flat);
+    }
+    const mode = $('map-mode');
+    if (mode) mode.addEventListener('click', () => {
+      MAPA3D.flat = !MAPA3D.flat;
+      atualizarBotaoModo();
+      anunciar(MAPA3D.flat ? 'Mapa em 2D, vista de cima.' : 'Mapa em 3D. Arraste para girar.');
       agendarMapa();
     });
+    atualizarBotaoModo();
+
+    cv.addEventListener('keydown', (ev) => {
+      const k = ev.key;
+      if (k === 'Home') {
+        ev.preventDefault();
+        MAPA3D.view.yaw = -0.14;
+        MAPA3D.view.pitch = 0.88;
+        MAPA3D.flat = false;
+        atualizarBotaoModo();
+        agendarMapa();
+        return;
+      }
+      if (MAPA3D.flat) return;
+      let used = true;
+      if (k === 'ArrowLeft') MAPA3D.view.yaw = clamp(MAPA3D.view.yaw - 0.07, -1.15, 1.15);
+      else if (k === 'ArrowRight') MAPA3D.view.yaw = clamp(MAPA3D.view.yaw + 0.07, -1.15, 1.15);
+      else if (k === 'ArrowUp') MAPA3D.view.pitch = clamp(MAPA3D.view.pitch + 0.05, 0.45, 1.32);
+      else if (k === 'ArrowDown') MAPA3D.view.pitch = clamp(MAPA3D.view.pitch - 0.05, 0.45, 1.32);
+      else used = false;
+      if (used) { ev.preventDefault(); agendarMapa(); }
+    });
+    cv.addEventListener('focus', () => anunciar('Mapa do Brasil. Use as setas para girar ou escolha um estado no seletor.'));
+
+    const png = $('map-png');
+    if (png) png.addEventListener('click', baixarMapaPNG);
+    const csv = $('map-csv');
+    if (csv) csv.addEventListener('click', baixarDadosCSV);
 
     if (typeof ResizeObserver !== 'undefined') {
       new ResizeObserver(() => agendarMapa()).observe(cv);
@@ -1112,11 +1503,113 @@
     }
   }
 
-  function toggleEstado(uf) {
-    selecionado = (selecionado === uf) ? null : uf;
+  function baixarArquivo(nome, blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = nome;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function baixarMapaPNG() {
+    const cv = $('mapa');
+    if (!cv) return;
+    const tmp = document.createElement('canvas');
+    tmp.width = cv.width; tmp.height = cv.height;
+    const ctx = tmp.getContext('2d');
+    ctx.fillStyle = '#F5F8FD';
+    ctx.fillRect(0, 0, tmp.width, tmp.height);
+    ctx.drawImage(cv, 0, 0);
+    tmp.toBlob((b) => { if (b) baixarArquivo('mapa-desemprego.png', b); }, 'image/png');
+    anunciar('Mapa exportado em PNG.');
+  }
+
+  function baixarDadosCSV() {
+    if (!dados) return;
+    const rotulo = { pib: 'PIB', ibcbr: 'IBC-Br', desemprego: 'Desemprego', ipca: 'IPCA 12m', selic: 'Selic', dolar: 'Dólar PTAX' };
+    const fonte = (k) => (dados.fontes && dados.fontes[k] ? dados.fontes[k].nome + ' — ' + dados.fontes[k].tabela : '');
+    const cel = (v) => '"' + (v === null || v === undefined ? '' : String(v)).replace(/"/g, '""') + '"';
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v)) ? String(v).replace('.', ',') : '';
+    const linhas = [['secao', 'chave', 'rotulo', 'valor', 'periodo', 'fonte'].map(cel).join(';')];
+    const add = (secao, chave, rot, valor, periodo, f) => linhas.push([secao, chave, rot, num(valor), periodo || '', f || ''].map(cel).join(';'));
+
+    Object.keys(dados.cards || {}).forEach((k) => {
+      const c = dados.cards[k] || {};
+      add('indicador', k, rotulo[k] || k, c.valor, c.periodo, fonte(k));
+    });
+    const br = dados.brasil || {};
+    if (br.desempregoTrimestral) add('brasil', 'desemprego', 'Desemprego trimestral', br.desempregoTrimestral.valor, br.desempregoTrimestral.label || '', fonte('desemprego'));
+    Object.values(dados.estados || {}).forEach((e) => {
+      add('estado', e.uf, e.nome + ' — desemprego', e.desemprego, e.desempregoPeriodo, 'IBGE · PNAD Contínua');
+      add('estado', e.uf, e.nome + ' — PIB', e.pib, e.pibAno, 'IBGE · Contas Regionais');
+    });
+    (dados.ipcaAreasLatest || []).forEach((a) => add('ipca_area', a.uf || a.area, a.area, a.valor, a.periodo, 'IBGE · IPCA por área'));
+    Object.keys(dados.series || {}).forEach((k) => {
+      (dados.series[k] || []).forEach((p) => add('serie', k, rotulo[k] || k, p.valor, p.label, fonte(k)));
+    });
+
+    baixarArquivo('painel-macro-brasil-dados.csv', new Blob(['\uFEFF' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    anunciar('Dados exportados em CSV.');
+  }
+
+  function prefereMenosMovimento() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function lerHash() {
+    const raw = (location.hash || '').replace(/^#/, '');
+    if (!raw) return { uf: null, tema: null };
+    const params = new URLSearchParams(raw);
+    let uf = params.get('uf');
+    let tema = params.get('tema');
+    if (!uf && !tema && document.getElementById(raw)) tema = raw;
+    if (uf) { uf = uf.toUpperCase(); if (UFS.indexOf(uf) < 0) uf = null; }
+    return { uf: uf, tema: tema };
+  }
+
+  function atualizarHash(modo) {
+    const parts = [];
+    if (selecionado) parts.push('uf=' + selecionado);
+    if (temaAtual && temaAtual !== 'visao-geral') parts.push('tema=' + encodeURIComponent(temaAtual));
+    const alvo = parts.length ? '#' + parts.join('&') : (location.pathname + location.search);
+    if (modo === 'push') history.pushState(null, '', alvo);
+    else history.replaceState(null, '', alvo);
+  }
+
+  function aplicarHash(opts) {
+    opts = opts || {};
+    const s = lerHash();
+    if (s.uf !== selecionado) definirEstado(s.uf, 'none');
+    if (s.tema && document.getElementById(s.tema)) {
+      temaAtual = s.tema;
+      if (opts.scroll !== false) {
+        setTimeout(() => {
+          const el = document.getElementById(s.tema);
+          if (el) el.scrollIntoView({ behavior: prefereMenosMovimento() ? 'auto' : 'smooth', block: 'start' });
+        }, 40);
+      }
+    }
+    if (opts.normalize !== false) atualizarHash('replace');
+  }
+
+  function definirEstado(uf, modo) {
+    selecionado = (uf && dados.estados && dados.estados[uf]) ? uf : null;
     renderCards();
     renderMapa();
     renderChartsEstado();
+    renderDestaques();
+    if (selecionado) {
+      const e = dados.estados[selecionado];
+      const band = bandDesemprego(e.desemprego);
+      anunciar(e.nome + ': desemprego de ' + fmt(e.desemprego, 1) + '%. ' + (band >= 0 ? BAND_LABELS[band] : 'Sem dado.'));
+    } else {
+      anunciar('Visão nacional do Brasil.');
+    }
+    if (modo === 'push' || modo === 'replace') atualizarHash(modo);
+  }
+
+  function toggleEstado(uf) {
+    definirEstado(selecionado === uf ? null : uf, 'push');
   }
 
   // ---------------- gráficos por seção ----------------
@@ -1251,6 +1744,45 @@
     $('rank-menores').innerHTML = '<tr><th>Estado</th><th>Taxa</th><th>vs Brasil</th></tr>' + estados.slice(-5).reverse().map(row).join('');
   }
 
+  function renderTabelaEstados() {
+    const el = $('tabela-estados');
+    if (!el || !dados) return;
+    const br = (dados.brasil && dados.brasil.desempregoTrimestral) ? dados.brasil.desempregoTrimestral.valor : null;
+    const q = TABELA_ESTADOS.q.trim().toLowerCase();
+    let rows = (dados.estados ? Object.values(dados.estados) : []).filter((e) => e && e.uf);
+    if (q) rows = rows.filter((e) => e.nome.toLowerCase().indexOf(q) >= 0 || e.uf.toLowerCase().indexOf(q) >= 0);
+
+    const key = TABELA_ESTADOS.sort;
+    const dir = TABELA_ESTADOS.dir;
+    const reg = (e) => ufRegiao(e.uf);
+    const val = (e) => {
+      if (key === 'taxa') return Number.isFinite(e.desemprego) ? e.desemprego : (dir > 0 ? Infinity : -Infinity);
+      if (key === 'diff') return (Number.isFinite(e.desemprego) && Number.isFinite(br)) ? e.desemprego - br : (dir > 0 ? Infinity : -Infinity);
+      if (key === 'regiao') return REGIAO_NOME[reg(e)] || '';
+      return e.nome || '';
+    };
+    rows = rows.slice().sort((a, b) => {
+      const va = val(a), vb = val(b);
+      if (typeof va === 'string' || typeof vb === 'string') return String(va).localeCompare(String(vb), 'pt-BR') * dir;
+      return (va - vb) * dir;
+    });
+
+    const arrow = (k) => key === k ? ' <span class="arrow">' + (dir > 0 ? '▲' : '▼') + '</span>' : '';
+    const th = (k, label) => '<th scope="col"><button type="button" class="th-sort" data-sort="' + k + '">' + label + arrow(k) + '</button></th>';
+    const body = rows.length ? rows.map((e) => {
+      const d = (Number.isFinite(e.desemprego) && Number.isFinite(br)) ? e.desemprego - br : null;
+      return '<tr>' +
+        '<td><button type="button" class="uf-link" data-uf="' + e.uf + '">' + e.nome + '</button></td>' +
+        '<td class="num">' + (Number.isFinite(e.desemprego) ? fmt(e.desemprego, 1) + '%' : '—') + '</td>' +
+        '<td class="num ' + (d === null ? '' : (d > 0 ? 'diff-pos' : 'diff-neg')) + '">' + (d === null ? '—' : (d > 0 ? '+' : '') + fmt(d, 1) + ' p.p.') + '</td>' +
+        '<td>' + (REGIAO_NOME[reg(e)] || '—') + '</td>' +
+        '</tr>';
+    }).join('') : '<tr><td colspan="4" style="color:var(--muted)">Nenhum estado encontrado.</td></tr>';
+
+    el.innerHTML = '<caption class="sr-only">Taxa de desemprego por estado, diferença em relação ao Brasil e região.</caption>' +
+      '<thead><tr>' + th('nome', 'Estado') + th('taxa', 'Taxa') + th('diff', 'vs Brasil') + th('regiao', 'Região') + '</tr></thead><tbody>' + body + '</tbody>';
+  }
+
   function renderCalendario() {
     const rows = (dados.proximas || []).map((p) =>
       '<tr' + (p.hoje ? ' style="background:var(--blue-soft)"' : '') + '><td>' + p.dataDisplay + ' (' + p.diaSemana + ')' + '</td><td>' + p.horario + '</td><td><b>' + p.indicador + '</b>' + (p.hoje ? ' <span class="pill">hoje</span>' : '') + '</td><td>ref. ' + p.referencia + '</td><td>' + p.fonte + '</td></tr>').join('');
@@ -1259,8 +1791,11 @@
 
   function renderFontes() {
     const el = $('fontes-list');
-    el.innerHTML = Object.entries(dados.fontes || {}).map(([k, f]) =>
-      '<li><b>' + f.nome + '</b> — ' + f.tabela + '</li>').join('') +
+    el.innerHTML = Object.entries(dados.fontes || {}).map(([k, f]) => {
+      const url = FONTES_URL[k];
+      return '<li><b>' + f.nome + '</b> — ' + f.tabela +
+        (url ? ' · <a href="' + url + '" target="_blank" rel="noopener">ver série</a>' : '') + '</li>';
+    }).join('') +
       '<li><b>IBGE · Serviço de Dados</b> — Calendário de divulgações</li>' +
       '<li><b>Banco Central</b> — Calendário do Copom e Relatório Focus</li>';
     const cf = $('coleta-footer');
@@ -1275,9 +1810,20 @@
       let cur = sections[0].id;
       const y = window.scrollY + 120;
       for (const s of sections) { if (s.offsetTop <= y) cur = s.id; }
+      temaAtual = cur;
       links.forEach((a) => a.classList.toggle('active', a.dataset.sec === cur));
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    links.forEach((a) => {
+      a.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        const sec = a.dataset.sec;
+        temaAtual = sec;
+        atualizarHash('push');
+        const target = document.getElementById(sec);
+        if (target) target.scrollIntoView({ behavior: prefereMenosMovimento() ? 'auto' : 'smooth', block: 'start' });
+      });
+    });
     onScroll();
   }
 
@@ -1322,10 +1868,12 @@
     renderHeader();
     renderProximas();
     renderCards();
+    renderDestaques();
     renderMapa();
     renderCharts();
     renderChartSources();
     renderChartsEstado();
+    renderTabelaEstados();
     renderFontes();
   }
 
@@ -1339,6 +1887,28 @@
       renderAll();
       instalarMapa3D();
       setupNav();
+      aplicarHash({ scroll: true, normalize: true });
+      window.addEventListener('popstate', () => aplicarHash({ scroll: true, normalize: false }));
+
+      const busca = $('busca-estado');
+      if (busca) busca.addEventListener('input', () => { TABELA_ESTADOS.q = busca.value; renderTabelaEstados(); });
+      const tab = $('tabela-estados');
+      if (tab) tab.addEventListener('click', (ev) => {
+        const th = ev.target.closest ? ev.target.closest('[data-sort]') : null;
+        if (th) {
+          const key = th.getAttribute('data-sort');
+          if (TABELA_ESTADOS.sort === key) TABELA_ESTADOS.dir *= -1;
+          else { TABELA_ESTADOS.sort = key; TABELA_ESTADOS.dir = (key === 'taxa' || key === 'diff') ? -1 : 1; }
+          renderTabelaEstados();
+          return;
+        }
+        const alvo = ev.target.closest ? ev.target.closest('[data-uf]') : null;
+        if (alvo) {
+          definirEstado(alvo.getAttribute('data-uf'), 'push');
+          const sec = document.getElementById('visao-geral');
+          if (sec) sec.scrollIntoView({ behavior: prefereMenosMovimento() ? 'auto' : 'smooth', block: 'start' });
+        }
+      });
       $('btn-atualizar').addEventListener('click', () => atualizarAgora(false));
       $('btn-voltar').addEventListener('click', () => toggleEstado(null));
       const btnRetry = $('btn-retry');
