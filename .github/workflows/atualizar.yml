@@ -222,32 +222,6 @@ jobs:
             elif [ "${{ steps.validacao.outputs.status }}" = "falhou" ]; then
               echo "❌ Validação falhou. Dados descartados; nada foi publicado."
             else
-              node - <<'NODE'
-              const d = require('./dados.json');
-              const erros = d.erros || [];
-              const falhas = new Set(erros.map((e) => String(e).split(':')[0].trim()));
-              const grupos = {
-                pib: ['pib'], ibcbr: ['ibcbr'],
-                desemprego: ['desemprego', 'desempregoEstados'],
-                ipca: ['ipca', 'ipcaAreas'],
-                selic: ['selic'], dolar: ['dolar'],
-                primario: ['primario'], divida: ['divida'],
-                transCorrentes: ['transCorrentes'], reservas: ['reservas'],
-                pibEstadual: ['pibEstadual'],
-              };
-              console.log('Atualizado em **' + (d.atualizadoEmDisplay || d.atualizadoEm) + '**.');
-              console.log('');
-              console.log('| Fonte | Situação |');
-              console.log('| --- | --- |');
-              for (const [k, f] of Object.entries(d.fontes || {})) {
-                const chaves = grupos[k] || [k];
-                const falhou = chaves.some((c) => falhas.has(c));
-                console.log('| ' + f.nome + ' — ' + f.tabela + ' | ' + (falhou ? '⚠️ falha (último dado bom)' : '✅ ok') + ' |');
-              }
-              if (erros.length) {
-                console.log('');
-                console.log('Falhas: ' + erros.length + '.');
-              }
-              NODE
+              node resumo.mjs
             fi
           } >> "$GITHUB_STEP_SUMMARY"

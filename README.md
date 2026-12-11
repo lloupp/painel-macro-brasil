@@ -41,6 +41,7 @@ Para reverter uma publicação, use `git revert` do commit desejado no repositó
 | `index.html` | Página publicada (gerada; não editar à mão). |
 | `painel.src.html` | Fonte da página (layout, gráficos, mapa, JS). |
 | `validar.mjs` | Validação de esquema, faixas, UFs e consistência. |
+| `resumo.mjs` | Resumo markdown por fonte no GitHub Step Summary. |
 | `testes/` | Testes do validador e smoke test via Chrome DevTools Protocol. |
 | `preview.png` | Cartão social Open Graph/Twitter (1200×630). |
 | `pipeline.js` | Coleta nas APIs oficiais (Node e navegador). |
